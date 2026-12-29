@@ -27,6 +27,7 @@ import android.os.Message
 import android.provider.MediaStore
 import android.util.Log
 import android.view.GestureDetector
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.ViewGroup
@@ -35,6 +36,7 @@ import android.widget.Button
 import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -141,6 +143,7 @@ import org.lineageos.aperture.utils.GoogleLensUtils
 import org.lineageos.aperture.utils.PermissionsManager
 import org.lineageos.aperture.utils.ShortcutsUtils
 import org.lineageos.aperture.viewmodels.CameraViewModel
+import org.lineageos.aperture.wotagei.WotageiAudioMode
 import org.lineageos.aperture.wotagei.WotageiHud
 import org.lineageos.aperture.wotagei.setWotageiExposure
 import java.io.ByteArrayInputStream
@@ -450,7 +453,6 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         effectButton.setOnClickListener { viewModel.cycleExtensionMode() }
         gridButton.setOnClickListener { viewModel.cycleGridMode() }
         timerButton.setOnClickListener { viewModel.toggleTimerMode() }
-        micButton.setOnClickListener { viewModel.toggleVideoMicrophoneEnabled() }
         settingsButton.setOnClickListener { openSettings() }
 
         wotageiHud.setup()
@@ -919,6 +921,14 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
         launch {
             viewModel.cameraState.collectLatest { cameraState ->
+                // Don't cover the stage during a take, it can be opened again
+                if (viewModel.cameraMode.value == CameraMode.VIDEO
+                    && (cameraState == CameraState.COUNTDOWN
+                            || cameraState == CameraState.PRE_RECORDING_VIDEO)
+                ) {
+                    secondaryTopBarLayout.slideDown()
+                }
+
                 // Update secondary bar buttons
                 timerButton.isEnabled = cameraState == CameraState.IDLE
                 aspectRatioButton.isEnabled = cameraState == CameraState.IDLE
@@ -955,28 +965,19 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                 islandView.setScreenRotation(screenRotation)
 
                 // Rotate secondary top bar buttons
-                ConstraintLayout::class.safeCast(
-                    secondaryTopBarLayout.getChildAt(0)
-                )?.let { layout ->
-                    for (child in layout.children) {
-                        Button::class.safeCast(child)?.let {
-                            it.smoothRotate(compensationValue)
-                            ValueAnimator.ofFloat(
-                                (it.layoutParams as ConstraintLayout.LayoutParams).verticalBias,
-                                when (screenRotation) {
-                                    Rotation.ROTATION_0 -> 0.0f
-                                    Rotation.ROTATION_180 -> 1.0f
-                                    Rotation.ROTATION_90,
-                                    Rotation.ROTATION_270 -> 0.5f
-                                }
-                            ).apply {
-                                addUpdateListener { anim ->
-                                    it.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                                        verticalBias = anim.animatedValue as Float
-                                    }
-                                }
-                            }.start()
-                        }
+                LinearLayout::class.safeCast(secondaryTopBarLayout.getChildAt(0))?.let { layout ->
+                    val isSideways = screenRotation == Rotation.ROTATION_90
+                            || screenRotation == Rotation.ROTATION_270
+
+                    // The buttons are wider than tall
+                    layout.minimumHeight = if (isSideways) 112.px else 0
+                    layout.gravity = when (isSideways) {
+                        true -> Gravity.CENTER
+                        false -> Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                    }
+
+                    layout.children.filterIsInstance<Button>().forEach {
+                        it.smoothRotate(compensationValue)
                     }
                 }
 
@@ -1366,26 +1367,6 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         launch {
             viewModel.isVideoDynamicRangeButtonEnabled.collectLatest { isVideoDynamicRangeButtonEnabled ->
                 videoDynamicRangeButton.isEnabled = isVideoDynamicRangeButtonEnabled
-            }
-        }
-
-        launch {
-            viewModel.videoMicMode.collectLatest { videoMicMode ->
-                micButton.setCompoundDrawablesWithIntrinsicBounds(
-                    0,
-                    when (videoMicMode) {
-                        true -> R.drawable.ic_mic_on
-                        false -> R.drawable.ic_mic_off
-                    },
-                    0,
-                    0
-                )
-                micButton.setText(
-                    when (videoMicMode) {
-                        true -> R.string.mic_on
-                        false -> R.string.mic_off
-                    }
-                )
             }
         }
 
@@ -2083,6 +2064,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
             GestureAction.MIC_MUTE -> {
                 if (viewModel.cameraMode.value == CameraMode.VIDEO && micButton.isEnabled &&
+                    viewModel.wotagei.audioMode.value != WotageiAudioMode.TRACK &&
                     event?.repeatCount == 0
                 ) {
                     viewModel.toggleVideoMicrophoneEnabled()

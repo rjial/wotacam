@@ -49,9 +49,7 @@ class WotageiHud(
     private val wotagei by lazy { viewModel.wotagei }
 
     // Views
-    private val audioButton by lazy { activity.findViewById<Button>(R.id.wotageiAudioButton) }
-    private val buttonsLayout by lazy { activity.findViewById<View>(R.id.wotageiButtonsLayout) }
-    private val controlsLayout by lazy { activity.findViewById<View>(R.id.wotageiControlsLayout) }
+    private val audioButton by lazy { activity.findViewById<Button>(R.id.micButton) }
     private val exposureLayout by lazy { activity.findViewById<View>(R.id.wotageiExposureLayout) }
     private val exposureSeekBar by lazy { activity.findViewById<SeekBar>(R.id.wotageiExposureSeekBar) }
     private val exposureTextView by lazy { activity.findViewById<TextView>(R.id.wotageiExposureTextView) }
@@ -86,7 +84,13 @@ class WotageiHud(
     fun setup() {
         modeButton.setOnClickListener { wotagei.enabled.value = !wotagei.enabled.value }
         presetButton.setOnClickListener { showPresets() }
-        audioButton.setOnClickListener { cycleAudioMode() }
+        audioButton.setOnClickListener {
+            // While recording the microphone can still be muted
+            when (viewModel.cameraState.value) {
+                CameraState.IDLE -> cycleAudioMode()
+                else -> viewModel.toggleVideoMicrophoneEnabled()
+            }
+        }
         trackButton.setOnClickListener { showTrackDialog() }
         lanesDecreaseButton.setOnClickListener { viewModel.changeWotageiGridLanes(-1) }
         lanesIncreaseButton.setOnClickListener { viewModel.changeWotageiGridLanes(1) }
@@ -121,22 +125,17 @@ class WotageiHud(
      */
     fun CoroutineScope.observe() {
         launch {
-            viewModel.cameraMode.collect {
-                controlsLayout.isVisible = it == CameraMode.VIDEO
-            }
-        }
-
-        launch {
             combine(
                 viewModel.camera,
+                viewModel.cameraMode,
                 wotagei.exposure,
                 viewModel.exposureCompensationRangeToLevel,
-            ) { camera, exposure, (range, level) ->
+            ) { camera, cameraMode, exposure, (range, level) ->
                 val capabilities = camera.wotageiCapabilities
                 val isoRange = capabilities.isoRange
 
                 when {
-                    exposure == null -> null
+                    cameraMode != CameraMode.VIDEO || exposure == null -> null
                     capabilities.supportsManualExposure && isoRange != null -> Slider.Iso(
                         isoRange, exposure
                     )
@@ -157,7 +156,10 @@ class WotageiHud(
         }
 
         launch {
-            wotagei.exposure.collect { exposure ->
+            combine(viewModel.cameraMode, wotagei.exposure) { cameraMode, exposure ->
+                cameraMode to exposure
+            }.collect { (cameraMode, exposure) ->
+                modeButton.isVisible = cameraMode == CameraMode.VIDEO
                 modeButton.setText(
                     when (exposure) {
                         null -> R.string.wotagei_mode_off
@@ -166,7 +168,7 @@ class WotageiHud(
                 )
                 modeButton.isSelected = exposure != null
 
-                presetButton.isVisible = exposure != null
+                presetButton.isVisible = cameraMode == CameraMode.VIDEO && exposure != null
                 presetButton.setText(
                     exposure?.let(WotageiPreset::matching)?.shortLabel
                         ?: R.string.wotagei_preset_custom
@@ -175,7 +177,12 @@ class WotageiHud(
         }
 
         launch {
-            wotagei.audioMode.collect { audioMode ->
+            combine(
+                wotagei.audioMode,
+                viewModel.videoMicMode,
+                viewModel.inSingleCaptureMode,
+                ::effectiveAudioMode,
+            ).collect { audioMode ->
                 audioButton.setText(
                     when (audioMode) {
                         WotageiAudioMode.MIC -> R.string.wotagei_audio_mic
@@ -198,14 +205,13 @@ class WotageiHud(
 
         launch {
             combine(
+                viewModel.cameraMode,
                 wotagei.audioMode,
                 wotagei.track,
                 viewModel.inSingleCaptureMode,
-            ) { audioMode, track, inSingleCaptureMode ->
-                // Other apps asking for a video get it as recorded
-                audioButton.isVisible = !inSingleCaptureMode
-                trackButton.isVisible =
-                    audioMode == WotageiAudioMode.TRACK && !inSingleCaptureMode
+            ) { cameraMode, audioMode, track, inSingleCaptureMode ->
+                trackButton.isVisible = cameraMode == CameraMode.VIDEO
+                        && audioMode == WotageiAudioMode.TRACK && !inSingleCaptureMode
                 trackButton.text = track?.offsetMs?.let {
                     DateUtils.formatElapsedTime(it / 1000)
                 }
@@ -213,9 +219,10 @@ class WotageiHud(
         }
 
         launch {
-            // Nothing but the exposure can be changed during a take, don't cover the stage
             viewModel.cameraState.collect { cameraState ->
-                buttonsLayout.isVisible = cameraState == CameraState.IDLE
+                for (button in listOf(modeButton, presetButton, trackButton)) {
+                    button.isEnabled = cameraState == CameraState.IDLE
+                }
             }
         }
 
@@ -258,10 +265,6 @@ class WotageiHud(
         val compensationValue = screenRotation.compensationValue.toFloat()
 
         for (view in listOf(
-            modeButton,
-            presetButton,
-            audioButton,
-            trackButton,
             exposureTextView,
             lanesDecreaseButton,
             lanesTextView,
@@ -338,7 +341,25 @@ class WotageiHud(
         }.show()
     }
 
+    /**
+     * What will be recorded. Other apps asking for a video get it without a backing track.
+     */
+    private fun effectiveAudioMode(
+        audioMode: WotageiAudioMode,
+        isMicEnabled: Boolean,
+        inSingleCaptureMode: Boolean,
+    ) = when {
+        audioMode == WotageiAudioMode.TRACK && !inSingleCaptureMode -> WotageiAudioMode.TRACK
+        isMicEnabled -> WotageiAudioMode.MIC
+        else -> WotageiAudioMode.SILENT
+    }
+
     private fun cycleAudioMode() {
+        if (viewModel.inSingleCaptureMode.value) {
+            viewModel.toggleVideoMicrophoneEnabled()
+            return
+        }
+
         when (wotagei.audioMode.value) {
             WotageiAudioMode.MIC -> viewModel.setVideoMicrophoneEnabled(false)
 

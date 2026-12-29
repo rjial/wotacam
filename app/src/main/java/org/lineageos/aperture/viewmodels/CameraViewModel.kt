@@ -834,8 +834,8 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
         videoRecording,
         wotagei.audioMode,
     ) { cameraState, videoRecording, wotageiAudioMode ->
-        wotageiAudioMode != WotageiAudioMode.TRACK &&
-                (cameraState == CameraState.IDLE || videoRecording?.isAudioSourceConfigured == true)
+        cameraState == CameraState.IDLE || (wotageiAudioMode != WotageiAudioMode.TRACK &&
+                videoRecording?.isAudioSourceConfigured == true)
     }
 
     /**

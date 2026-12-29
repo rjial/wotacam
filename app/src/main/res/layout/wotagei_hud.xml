@@ -82,79 +82,34 @@
     </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/wotageiControlsLayout"
+        android:id="@+id/wotageiExposureLayout"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:paddingHorizontal="12dp"
+        android:layout_height="60dp"
+        android:layout_marginHorizontal="12dp"
+        android:background="@drawable/wotagei_control_background"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingEnd="4dp"
         android:visibility="gone"
         tools:visibility="visible">
 
-        <LinearLayout
-            android:id="@+id/wotageiExposureLayout"
-            android:layout_width="match_parent"
+        <TextView
+            android:id="@+id/wotageiExposureTextView"
+            android:layout_width="60dp"
             android:layout_height="60dp"
-            android:layout_marginBottom="4dp"
-            android:background="@drawable/wotagei_control_background"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingEnd="4dp">
+            android:gravity="center"
+            android:textColor="@color/wotagei_text"
+            android:textSize="12sp"
+            tools:text="ISO\n800" />
 
-            <TextView
-                android:id="@+id/wotageiExposureTextView"
-                android:layout_width="60dp"
-                android:layout_height="60dp"
-                android:gravity="center"
-                android:textColor="@color/wotagei_text"
-                android:textSize="12sp"
-                tools:text="ISO\n800" />
-
-            <SeekBar
-                android:id="@+id/wotageiExposureSeekBar"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:progressBackgroundTint="@color/wotagei_outline"
-                android:progressTint="@color/wotagei_accent"
-                android:thumbTint="@color/wotagei_accent" />
-
-        </LinearLayout>
-
-        <!-- Square buttons, so they still fit when they rotate with the device -->
-        <LinearLayout
-            android:id="@+id/wotageiButtonsLayout"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/wotageiModeButton"
-                style="@style/Theme.Aperture.Camera.WotageiButton"
-                android:drawableTop="@drawable/ic_wotagei_lightstick"
-                android:text="@string/wotagei_mode_on" />
-
-            <Button
-                android:id="@+id/wotageiPresetButton"
-                style="@style/Theme.Aperture.Camera.WotageiButton"
-                android:drawableTop="@drawable/ic_wotagei_preset"
-                android:text="@string/wotagei_preset_night_short" />
-
-            <Button
-                android:id="@+id/wotageiAudioButton"
-                style="@style/Theme.Aperture.Camera.WotageiButton"
-                android:drawableTop="@drawable/ic_mic_on"
-                android:text="@string/wotagei_audio_mic" />
-
-            <Button
-                android:id="@+id/wotageiTrackButton"
-                style="@style/Theme.Aperture.Camera.WotageiButton"
-                android:drawableTop="@drawable/ic_wotagei_track"
-                android:visibility="gone"
-                tools:text="00:42"
-                tools:visibility="visible" />
-
-        </LinearLayout>
+        <SeekBar
+            android:id="@+id/wotageiExposureSeekBar"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:progressBackgroundTint="@color/wotagei_outline"
+            android:progressTint="@color/wotagei_accent"
+            android:thumbTint="@color/wotagei_accent" />
 
     </LinearLayout>
 

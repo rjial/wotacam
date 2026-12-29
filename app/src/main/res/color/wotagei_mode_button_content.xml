@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The Wotagei Camera contributors
+     SPDX-License-Identifier: Apache-2.0
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/dark_grey" android:state_enabled="false" />
+    <item android:color="@color/wotagei_accent" android:state_selected="true" />
+    <item android:color="@android:color/white" />
+</selector>

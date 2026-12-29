@@ -12,7 +12,7 @@ A video camera for wotagei (glowstick dance), built for dark venues. It is a mod
 ## What it does
 
 - **Wotagei mode**, on by default in Video mode: auto exposure off, 1/25 s shutter, 24 fps,
-  fluorescent white balance, ISO 800. One tap on the button switches back to auto.
+  fluorescent white balance, ISO 800. The WOTA button switches back to auto.
 - **Live ISO slider**, 100 to 3200, also while recording. Above ISO 1600 it warns about noise.
 - **Presets**: Outdoor Night (ISO 800), Very Dark (ISO 1600), Dim Studio (ISO 320).
 - **Audio**: microphone, silent, or a backing track.
@@ -20,6 +20,9 @@ A video camera for wotagei (glowstick dance), built for dark venues. It is a mod
   times to choose where it starts and ends. The chosen part plays from the countdown on, and is
   merged into the finished video as AAC, replacing the microphone or mixed with it.
 - **Grids**: off, thirds, duo, trio, group and 2 to 6 custom lanes. Preview only, never recorded.
+
+The ISO slider is always on the viewfinder. The other controls are in the panel behind the button on
+the left above the shutter, together with Aperture's own.
 
 On cameras without manual exposure the app says so, and the slider changes the exposure
 compensation instead.
@@ -52,13 +55,13 @@ their name. These original files were modified, and carry a notice saying so:
 | `app/build.gradle.kts`, `gradle/libs.versions.toml` | Application ID `io.github.rjial.wotageicam`, Media3 Transformer, test dependencies |
 | `app/src/main/AndroidManifest.xml` | App name |
 | `ApertureApplication.kt`, `viewmodels/ApertureViewModel.kt` | Audio merger that outlives the screen |
-| `CameraActivity.kt` | Wotagei controls, capture options split from camera binding, countdown cancelled when leaving the app |
+| `CameraActivity.kt` | Wotagei controls, capture options split from camera binding, countdown cancelled when leaving the app, panel turns with the device and closes when recording |
 | `models/Camera.kt` | Manual exposure capabilities |
 | `models/Event.kt` | Track playback failure event |
 | `models/GridMode.kt`, `ui/views/GridView.kt` | Lane grids, thinner and fainter lines |
 | `repositories/PreferencesRepository.kt` | Wotagei settings, Video is the default mode |
 | `viewmodels/CameraViewModel.kt` | Wotagei state, backing track around a recording |
-| `res/layout/activity_camera.xml` | Wotagei controls, black top bar |
+| `res/layout/activity_camera.xml` | Wotagei controls, black panel |
 | `res/xml/root_preferences.xml` | Shutter speed setting |
 
 The code namespace is still `org.lineageos.aperture`, to keep merging from upstream simple.
