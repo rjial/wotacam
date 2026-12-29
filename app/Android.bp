@@ -24,8 +24,8 @@ android_app {
     use_embedded_native_libs: true,
 
     required: [
-        "initial-package-stopped-states-org.lineageos.aperture",
-        "preinstalled-packages-org.lineageos.aperture",
+        "initial-package-stopped-states-io.github.rjial.wotacam",
+        "preinstalled-packages-io.github.rjial.wotacam",
     ],
 
     static_libs: [
@@ -62,17 +62,17 @@ android_app {
 }
 
 prebuilt_etc {
-    name: "initial-package-stopped-states-org.lineageos.aperture",
+    name: "initial-package-stopped-states-io.github.rjial.wotacam",
     product_specific: true,
     sub_dir: "sysconfig",
-    src: "initial-package-stopped-states-org.lineageos.aperture.xml",
+    src: "initial-package-stopped-states-io.github.rjial.wotacam.xml",
     filename_from_src: true,
 }
 
 prebuilt_etc {
-    name: "preinstalled-packages-org.lineageos.aperture",
+    name: "preinstalled-packages-io.github.rjial.wotacam",
     product_specific: true,
     sub_dir: "sysconfig",
-    src: "preinstalled-packages-org.lineageos.aperture.xml",
+    src: "preinstalled-packages-io.github.rjial.wotacam.xml",
     filename_from_src: true,
 }

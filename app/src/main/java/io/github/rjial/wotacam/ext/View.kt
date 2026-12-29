@@ -1,0 +1,71 @@
+/*
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
+ */
+
+package io.github.rjial.wotacam.ext
+
+import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.AlphaAnimation
+import android.view.animation.AnimationSet
+import android.view.animation.TranslateAnimation
+import androidx.core.view.isVisible
+import io.github.rjial.wotacam.models.Rotation
+
+internal fun View.setPadding(value: Int) {
+    setPadding(value, value, value, value)
+}
+
+internal fun View.slide() {
+    if (isVisible) {
+        slideOut()
+    } else {
+        slideIn()
+    }
+}
+
+internal fun View.slideIn() {
+    if (isVisible) {
+        return
+    }
+
+    isVisible = true
+
+    measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+    startAnimation(AnimationSet(true).apply {
+        addAnimation(TranslateAnimation(0f, 0f, -measuredHeight.toFloat(), 0f).apply {
+            duration = 250
+        })
+        addAnimation(AlphaAnimation(0.0f, 1.0f).apply {
+            duration = 250
+        })
+    })
+}
+
+internal fun View.slideOut() {
+    if (!isVisible) {
+        return
+    }
+
+    isVisible = false
+
+    startAnimation(AnimationSet(true).apply {
+        addAnimation(TranslateAnimation(0f, 0f, 0f, -height.toFloat()).apply {
+            duration = 200
+        })
+        addAnimation(AlphaAnimation(1.0f, 0.0f).apply {
+            duration = 200
+        })
+    })
+}
+
+internal fun View.smoothRotate(rotation: Float) {
+    with(animate()) {
+        cancel()
+        rotationBy(Rotation.getDifference(this@smoothRotate.rotation, rotation))
+            .interpolator = AccelerateDecelerateInterpolator()
+    }
+}

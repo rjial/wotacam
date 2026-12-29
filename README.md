@@ -73,7 +73,7 @@ without a movable lens the focus icon is disabled.
 
 ## Changes made to Aperture
 
-New code is in `app/src/main/java/org/lineageos/aperture/wotagei`, new resources have `wotagei` in
+New code is in `app/src/main/java/io/github/rjial/wotacam/wotagei`, new resources have `wotagei` in
 their name.
 
 Photo mode, the code scanner and Google Lens were removed, together with their settings, shortcuts,
@@ -84,7 +84,7 @@ These original files were modified for more than that:
 
 | File | Change |
 | --- | --- |
-| `app/build.gradle.kts`, `gradle/libs.versions.toml` | Application ID `io.github.rjial.wotageicam`, Media3 Transformer, test dependencies, no Coil |
+| `app/build.gradle.kts`, `gradle/libs.versions.toml` | Application ID `io.github.rjial.wotacam`, Media3 Transformer, test dependencies, no Coil |
 | `app/src/main/AndroidManifest.xml` | App name, phone sound service |
 | `ApertureApplication.kt`, `viewmodels/ApertureViewModel.kt` | Audio merger and phone sound that outlive the screen |
 | `CameraActivity.kt` | Wotagei controls, capture options split from camera binding, countdown cancelled when leaving the app, volume buttons during a take, panel turns with the device and closes when recording |
@@ -100,7 +100,10 @@ These original files were modified for more than that:
 | `res/drawable/ic_shutter_base.xml`, `avd_video_start.xml`, `avd_video_end.xml` | Red disc in a white ring |
 | `res/xml/root_preferences.xml` | Shutter speed setting |
 
-The code namespace is still `org.lineageos.aperture`, to keep merging from upstream simple.
+The code was moved from `org.lineageos.aperture` to `io.github.rjial.wotacam`, so every source file
+carries a notice too. When merging from upstream, let git follow the renamed files. The names of the
+`org.lineageos.aperture.auto_generated_rro_*` packages stay, LineageOS devices use them to describe
+their cameras to Aperture.
 
 Aperture drives CameraX through a `CameraController`, which builds the use cases itself, so
 `Camera2Interop.Extender` cannot be used. The exposure, white balance and focus are set with `Camera2CameraControl` instead,

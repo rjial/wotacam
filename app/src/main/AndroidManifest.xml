@@ -7,7 +7,7 @@
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    package="org.lineageos.aperture">
+    package="io.github.rjial.wotacam">
 
     <uses-feature android:name="android.hardware.camera.any" />
     <uses-feature

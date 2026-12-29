@@ -26,7 +26,7 @@
         app:layout_constraintTop_toTopOf="parent"
         app:scaleType="fitCenter" />
 
-    <org.lineageos.aperture.ui.views.PreviewBlurView
+    <io.github.rjial.wotacam.ui.views.PreviewBlurView
         android:id="@+id/previewBlurView"
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -49,7 +49,7 @@
         app:layout_constraintTop_toTopOf="@+id/viewFinder"
         tools:ignore="ContentDescription" />
 
-    <org.lineageos.aperture.ui.views.GridView
+    <io.github.rjial.wotacam.ui.views.GridView
         android:id="@+id/gridView"
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -58,7 +58,7 @@
         app:layout_constraintStart_toStartOf="@+id/viewFinder"
         app:layout_constraintTop_toTopOf="@+id/viewFinder" />
 
-    <org.lineageos.aperture.ui.views.LevelerView
+    <io.github.rjial.wotacam.ui.views.LevelerView
         android:id="@+id/levelerView"
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -67,7 +67,7 @@
         app:layout_constraintStart_toStartOf="@+id/viewFinder"
         app:layout_constraintTop_toTopOf="@+id/viewFinder" />
 
-    <org.lineageos.aperture.ui.views.IslandView
+    <io.github.rjial.wotacam.ui.views.IslandView
         android:id="@+id/islandView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -79,7 +79,7 @@
         app:layout_constraintStart_toStartOf="@+id/viewFinder"
         app:layout_constraintTop_toBottomOf="@+id/topBarLayout" />
 
-    <org.lineageos.aperture.ui.views.CountDownView
+    <io.github.rjial.wotacam.ui.views.CountDownView
         android:id="@+id/countDownView"
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -98,7 +98,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
-    <org.lineageos.aperture.ui.views.HorizontalSlider
+    <io.github.rjial.wotacam.ui.views.HorizontalSlider
         android:id="@+id/zoomLevel"
         android:layout_width="250dp"
         android:layout_height="32dp"
@@ -111,7 +111,7 @@
         app:thumbTextSize="10dp"
         app:trackColor="#7FCCCCCC" />
 
-    <org.lineageos.aperture.ui.views.VerticalSlider
+    <io.github.rjial.wotacam.ui.views.VerticalSlider
         android:id="@+id/exposureLevel"
         android:layout_width="32dp"
         android:layout_height="250dp"
@@ -355,7 +355,7 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <org.lineageos.aperture.ui.views.LensSelectorLayout
+    <io.github.rjial.wotacam.ui.views.LensSelectorLayout
         android:id="@+id/lensSelectorLayout"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

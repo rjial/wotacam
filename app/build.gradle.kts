@@ -15,11 +15,11 @@ plugins {
 }
 
 android {
-    namespace = "org.lineageos.aperture"
+    namespace = "io.github.rjial.wotacam"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "io.github.rjial.wotageicam"
+        applicationId = "io.github.rjial.wotacam"
         minSdk = 26
         targetSdk = 37
         versionCode = 1

@@ -55,7 +55,7 @@
             app:title="@string/leveler_title" />
 
         <Preference
-            app:fragment="org.lineageos.aperture.SettingsActivity$GesturesSettingsFragment"
+            app:fragment="io.github.rjial.wotacam.SettingsActivity$GesturesSettingsFragment"
             app:iconSpaceReserved="false"
             app:title="@string/gestures_title" />
 
@@ -88,7 +88,7 @@
         app:title="@string/advanced_header">
 
         <Preference
-            app:fragment="org.lineageos.aperture.SettingsActivity$ProcessingSettingsFragment"
+            app:fragment="io.github.rjial.wotacam.SettingsActivity$ProcessingSettingsFragment"
             app:iconSpaceReserved="false"
             app:title="@string/processing_title" />
 

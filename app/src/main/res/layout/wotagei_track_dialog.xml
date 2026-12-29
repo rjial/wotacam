@@ -16,7 +16,7 @@
         android:paddingHorizontal="24dp"
         android:paddingTop="16dp">
 
-        <org.lineageos.aperture.wotagei.WotageiTrimView
+        <io.github.rjial.wotacam.wotagei.WotageiTrimView
             android:id="@+id/wotageiTrimView"
             android:layout_width="match_parent"
             android:layout_height="72dp"

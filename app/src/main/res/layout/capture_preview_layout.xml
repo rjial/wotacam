@@ -5,7 +5,7 @@
 
      Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
 -->
-<org.lineageos.aperture.ui.views.CapturePreviewLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<io.github.rjial.wotacam.ui.views.CapturePreviewLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -66,4 +66,4 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-</org.lineageos.aperture.ui.views.CapturePreviewLayout>
+</io.github.rjial.wotacam.ui.views.CapturePreviewLayout>

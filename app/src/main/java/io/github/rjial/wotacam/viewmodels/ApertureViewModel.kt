@@ -1,0 +1,34 @@
+/*
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
+ */
+
+package io.github.rjial.wotacam.viewmodels
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import io.github.rjial.wotacam.ApertureApplication
+
+/**
+ * Base view model for all app view models.
+ */
+abstract class ApertureViewModel(application: Application) : AndroidViewModel(application) {
+    private val apertureApplication = getApplication<ApertureApplication>()
+
+    protected val cameraRepository = apertureApplication.cameraRepository
+    protected val mediaRepository = apertureApplication.mediaRepository
+    protected val overlaysRepository = apertureApplication.overlaysRepository
+    protected val preferencesRepository = apertureApplication.preferencesRepository
+    protected val wotageiAudioMuxer = apertureApplication.wotageiAudioMuxer
+    protected val wotageiPhoneSound = apertureApplication.wotageiPhoneSound
+
+    /**
+     * A scope for work that must outlive the view model.
+     */
+    protected val applicationScope = apertureApplication.coroutineScope
+
+    @Suppress("EmptyMethod")
+    final override fun <T : Application> getApplication() = super.getApplication<T>()
+}
