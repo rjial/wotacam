@@ -106,9 +106,20 @@ data class WotageiTrack(
 
 /**
  * What the recorded video will sound like.
+ *
+ * @param hasMusic Whether music plays while recording, and gets added to the video afterwards
  */
-enum class WotageiAudioMode {
-    MIC,
-    SILENT,
-    TRACK,
+enum class WotageiAudioMode(val hasMusic: Boolean) {
+    MIC(false),
+    SILENT(false),
+
+    /**
+     * The backing track.
+     */
+    TRACK(true),
+
+    /**
+     * What other apps play.
+     */
+    PHONE(true),
 }

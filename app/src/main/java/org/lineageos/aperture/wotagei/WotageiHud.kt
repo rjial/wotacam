@@ -5,9 +5,11 @@
 
 package org.lineageos.aperture.wotagei
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
-import android.text.format.DateUtils
+import android.os.Build
+import android.view.Menu
 import android.view.View
 import android.widget.Button
 import android.widget.ImageButton
@@ -18,6 +20,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
@@ -53,7 +57,7 @@ class WotageiHud(
     private val wotagei by lazy { viewModel.wotagei }
 
     // Views
-    private val audioButton by lazy { activity.findViewById<Button>(R.id.micButton) }
+    private val audioButton by lazy { activity.findViewById<ImageButton>(R.id.micButton) }
     private val gridButton by lazy { activity.findViewById<ImageButton>(R.id.wotageiGridButton) }
     private val modeButton by lazy { activity.findViewById<Button>(R.id.wotageiModeButton) }
     private val muxLayout by lazy { activity.findViewById<View>(R.id.wotageiMuxLayout) }
@@ -76,12 +80,23 @@ class WotageiHud(
     private val toolStartImageView by lazy { activity.findViewById<ImageView>(R.id.wotageiToolStartImageView) }
     private val toolTextView by lazy { activity.findViewById<TextView>(R.id.wotageiToolTextView) }
     private val toolValueLayout by lazy { activity.findViewById<View>(R.id.wotageiToolValueLayout) }
-    private val trackButton by lazy { activity.findViewById<Button>(R.id.wotageiTrackButton) }
 
     private val importTrack = activity.registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         uri?.let(::onTrackPicked)
+    }
+
+    private val requestPhoneSound = activity.registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val data = result.data
+        if (result.resultCode == Activity.RESULT_OK && data != null
+            && WotageiPhoneSound.isSupported
+        ) {
+            wotagei.phoneSound.onAllowed(result.resultCode, data)
+            toast(R.string.wotagei_phone_sound_on)
+        }
     }
 
     private var trackDialog: WotageiTrackDialog? = null
@@ -119,11 +134,10 @@ class WotageiHud(
         audioButton.setOnClickListener {
             // While recording the microphone can still be muted
             when (viewModel.cameraState.value) {
-                CameraState.IDLE -> cycleAudioMode()
+                CameraState.IDLE -> showAudioMenu()
                 else -> viewModel.toggleVideoMicrophoneEnabled()
             }
         }
-        trackButton.setOnClickListener { showTrackDialog() }
 
         toolSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -224,43 +238,29 @@ class WotageiHud(
                 viewModel.inSingleCaptureMode,
                 ::effectiveAudioMode,
             ).collect { audioMode ->
-                audioButton.setText(
+                audioButton.contentDescription = activity.getString(
                     when (audioMode) {
                         WotageiAudioMode.MIC -> R.string.wotagei_audio_mic
                         WotageiAudioMode.SILENT -> R.string.wotagei_audio_silent
                         WotageiAudioMode.TRACK -> R.string.wotagei_audio_track
+                        WotageiAudioMode.PHONE -> R.string.wotagei_audio_phone
                     }
                 )
-                audioButton.setCompoundDrawablesWithIntrinsicBounds(
-                    0,
+                audioButton.setImageResource(
                     when (audioMode) {
                         WotageiAudioMode.MIC -> R.drawable.ic_mic_on
                         WotageiAudioMode.SILENT -> R.drawable.ic_mic_off
                         WotageiAudioMode.TRACK -> R.drawable.ic_wotagei_music
-                    },
-                    0,
-                    0,
+                        WotageiAudioMode.PHONE -> R.drawable.ic_wotagei_phone_sound
+                    }
                 )
+                audioButton.isSelected = audioMode.hasMusic
             }
         }
 
         launch {
-            combine(
-                wotagei.audioMode,
-                wotagei.track,
-                viewModel.inSingleCaptureMode,
-            ) { audioMode, track, inSingleCaptureMode ->
-                trackButton.isVisible = audioMode == WotageiAudioMode.TRACK
-                        && !inSingleCaptureMode
-                trackButton.text = track?.offsetMs?.let {
-                    DateUtils.formatElapsedTime(it / 1000)
-                }
-            }.collect {}
-        }
-
-        launch {
             viewModel.cameraState.collect { cameraState ->
-                for (button in listOf(modeButton, presetButton, trackButton)) {
+                for (button in listOf(modeButton, presetButton)) {
                     button.isEnabled = cameraState == CameraState.IDLE
                 }
             }
@@ -271,6 +271,10 @@ class WotageiHud(
                 muxLayout.isVisible = progress != null
                 progress?.let { muxProgressIndicator.setProgressCompat(it, true) }
             }
+        }
+
+        launch {
+            wotagei.phoneSoundProblems.collect(::toast)
         }
 
         launch {
@@ -287,6 +291,7 @@ class WotageiHud(
         val compensationValue = screenRotation.compensationValue.toFloat()
 
         for (view in toolButtons.values + listOf(
+            audioButton,
             gridButton,
             playersDecreaseButton,
             playersIncreaseButton,
@@ -457,35 +462,90 @@ class WotageiHud(
         isMicEnabled: Boolean,
         inSingleCaptureMode: Boolean,
     ) = when {
-        audioMode == WotageiAudioMode.TRACK && !inSingleCaptureMode -> WotageiAudioMode.TRACK
+        audioMode.hasMusic && !inSingleCaptureMode -> audioMode
         isMicEnabled -> WotageiAudioMode.MIC
         else -> WotageiAudioMode.SILENT
     }
 
-    private fun cycleAudioMode() {
+    private fun showAudioMenu() {
+        // Other apps get their video without a backing track
         if (viewModel.inSingleCaptureMode.value) {
             viewModel.toggleVideoMicrophoneEnabled()
             return
         }
 
-        when (wotagei.audioMode.value) {
-            WotageiAudioMode.MIC -> viewModel.setVideoMicrophoneEnabled(false)
+        val audioMode = wotagei.audioMode.value
+        val track = wotagei.track.value
 
-            WotageiAudioMode.SILENT -> when (wotagei.track.value) {
-                // The track gets enabled once it's picked. Mic comes next in the meantime,
-                // or there would be no way out of silent without a track
-                null -> {
-                    viewModel.setVideoMicrophoneEnabled(true)
-                    pickTrack()
+        PopupMenu(activity, audioButton).apply {
+            fun addMode(mode: WotageiAudioMode, title: String, onSelected: () -> Unit) {
+                menu.add(AUDIO_MODES_GROUP, Menu.NONE, Menu.NONE, title).apply {
+                    isCheckable = true
+                    isChecked = mode == audioMode
+                    setOnMenuItemClickListener {
+                        onSelected()
+                        true
+                    }
                 }
-
-                else -> wotagei.setTrackEnabled(true)
             }
 
-            WotageiAudioMode.TRACK -> {
+            fun addAction(@StringRes title: Int, onSelected: () -> Unit) {
+                menu.add(title).setOnMenuItemClickListener {
+                    onSelected()
+                    true
+                }
+            }
+
+            addMode(
+                WotageiAudioMode.MIC, activity.getString(R.string.wotagei_audio_menu_mic)
+            ) {
                 wotagei.setTrackEnabled(false)
                 viewModel.setVideoMicrophoneEnabled(true)
             }
+            addMode(
+                WotageiAudioMode.SILENT, activity.getString(R.string.wotagei_audio_menu_silent)
+            ) {
+                wotagei.setTrackEnabled(false)
+                viewModel.setVideoMicrophoneEnabled(false)
+            }
+
+            if (WotageiPhoneSound.isSupported) {
+                addMode(
+                    WotageiAudioMode.PHONE, activity.getString(R.string.wotagei_audio_menu_phone)
+                ) {
+                    if (audioMode != WotageiAudioMode.PHONE) {
+                        requestPhoneSound()
+                    }
+                }
+            }
+
+            if (track == null) {
+                // It gets enabled once it's picked
+                addAction(R.string.wotagei_track_choose, ::pickTrack)
+            } else {
+                addMode(
+                    WotageiAudioMode.TRACK,
+                    activity.getString(R.string.wotagei_audio_menu_track, track.title),
+                ) {
+                    wotagei.setTrackEnabled(true)
+                }
+                addAction(R.string.wotagei_track_trim) {
+                    wotagei.setTrackEnabled(true)
+                    showTrackDialog()
+                }
+                addAction(R.string.wotagei_track_replace, ::pickTrack)
+            }
+
+            menu.setGroupCheckable(AUDIO_MODES_GROUP, true, true)
+        }.show()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun requestPhoneSound() = runUnlocked {
+        runCatching {
+            requestPhoneSound.launch(wotagei.phoneSound.createRequestIntent())
+        }.onFailure {
+            toast(R.string.wotagei_phone_sound_failed)
         }
     }
 
@@ -542,4 +602,8 @@ class WotageiHud(
     private fun toast(stringId: Int) = Toast.makeText(
         activity, stringId, Toast.LENGTH_LONG
     ).show()
+
+    companion object {
+        private const val AUDIO_MODES_GROUP = 1
+    }
 }

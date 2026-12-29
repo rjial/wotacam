@@ -13,13 +13,18 @@ import androidx.camera.video.Recording
 import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.video.AudioConfig
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.lineageos.aperture.R
 import org.lineageos.aperture.repositories.PreferencesRepository
+import java.io.IOException
 
 /**
  * Wotagei state of a camera session.
@@ -35,6 +40,7 @@ class WotageiController(
     private val applicationScope: CoroutineScope,
     private val preferencesRepository: PreferencesRepository,
     val muxer: WotageiAudioMuxer,
+    val phoneSound: WotageiPhoneSound,
     private val onTrackEnded: () -> Unit,
 ) {
     val player = WotageiTrackPlayer(context)
@@ -132,7 +138,9 @@ class WotageiController(
         preferencesRepository.wotageiTrackEnabled,
         track,
         preferencesRepository.videoMicMode,
-    ) { trackEnabled, track, micEnabled -> audioModeOf(trackEnabled, track, micEnabled) }
+        phoneSound.isReady,
+        ::audioModeOf,
+    )
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.Eagerly,
@@ -140,6 +148,7 @@ class WotageiController(
                 preferencesRepository.wotageiTrackEnabled.value,
                 track.value,
                 preferencesRepository.videoMicMode.value,
+                phoneSound.isReady.value,
             ),
         )
 
@@ -149,6 +158,14 @@ class WotageiController(
     private var stopRequestedAtMs: Long? = null
     private var pausedAtMs = 0L
     private var resumeJob: Job? = null
+    private var phoneRecorder: WotageiPhoneSoundRecorder? = null
+    private var takeParts: WotageiTakeParts? = null
+    private var pauseRequestedAtMs: Long? = null
+
+    /**
+     * Messages to show when a video doesn't get the phone's sound.
+     */
+    val phoneSoundProblems = MutableSharedFlow<Int>()
 
     fun setExposure(exposure: WotageiExposure) {
         preferencesRepository.wotageiIso.value = exposure.iso
@@ -184,7 +201,12 @@ class WotageiController(
         preferencesRepository.wotageiTrackUri.value = track.uri.toString()
     }
 
+    /**
+     * Choose between the backing track and the microphone or silence. Either way it's no longer
+     * the phone's sound.
+     */
     fun setTrackEnabled(enabled: Boolean) {
+        phoneSound.release()
         preferencesRepository.wotageiTrackEnabled.value = enabled
     }
 
@@ -203,9 +225,17 @@ class WotageiController(
      * Get ready for a take. If a track is in use this returns once it's playing, so the video
      * doesn't start in silence.
      *
-     * @return False if the track can't be played
+     * @return False if the track can't be played or the phone's sound can't be recorded
      */
     suspend fun prepareTake(): Boolean {
+        discardPhoneRecorder()
+        if (audioMode.value == WotageiAudioMode.PHONE) {
+            takeTrack = null
+            phoneRecorder = phoneSound.startRecorder()
+
+            return phoneRecorder != null
+        }
+
         takeTrack = track.value?.takeIf { audioMode.value == WotageiAudioMode.TRACK }
 
         val track = takeTrack ?: return true
@@ -229,10 +259,13 @@ class WotageiController(
      * @param default What to use without a backing track
      */
     @Suppress("MissingPermission")
-    fun takeAudioConfig(default: AudioConfig): AudioConfig = when (takeTrack?.mixWithMic) {
-        null -> default
-        true -> AudioConfig.create(true)
-        false -> AudioConfig.AUDIO_DISABLED
+    fun takeAudioConfig(default: AudioConfig): AudioConfig = when {
+        phoneRecorder != null -> AudioConfig.AUDIO_DISABLED
+        else -> when (takeTrack?.mixWithMic) {
+            null -> default
+            true -> AudioConfig.create(true)
+            false -> AudioConfig.AUDIO_DISABLED
+        }
     }
 
     /**
@@ -242,6 +275,11 @@ class WotageiController(
      */
     fun onVideoRecordEvent(event: VideoRecordEvent, elapsedRealtimeMs: Long) =
         applicationScope.launch {
+            phoneRecorder?.let {
+                onPhoneSoundEvent(it, event, elapsedRealtimeMs)
+                return@launch
+            }
+
             val track = takeTrack ?: return@launch
 
             when (event) {
@@ -285,6 +323,106 @@ class WotageiController(
             }
         }
 
+    private fun onPhoneSoundEvent(
+        recorder: WotageiPhoneSoundRecorder,
+        event: VideoRecordEvent,
+        elapsedRealtimeMs: Long,
+    ) {
+        when (event) {
+            is VideoRecordEvent.Start -> {
+                stopRequestedAtMs = null
+                pauseRequestedAtMs = null
+                takeParts = WotageiTakeParts(elapsedRealtimeMs)
+            }
+
+            // While paused, the last frames before the pause still trickle in
+            is VideoRecordEvent.Status, is VideoRecordEvent.Pause -> {
+                takeParts?.onVideoDuration(
+                    pauseRequestedAtMs ?: elapsedRealtimeMs, event.durationMs
+                )
+            }
+
+            is VideoRecordEvent.Resume -> {
+                pauseRequestedAtMs?.let { takeParts?.onVideoDuration(it, event.durationMs) }
+                pauseRequestedAtMs = null
+                takeParts?.onPartEnded(event.durationMs)
+                takeParts?.onResumed(elapsedRealtimeMs)
+            }
+
+            is VideoRecordEvent.Finalize -> {
+                phoneRecorder = null
+
+                val parts = takeParts?.also {
+                    (pauseRequestedAtMs ?: stopRequestedAtMs)?.let { atMs ->
+                        it.onVideoDuration(atMs, event.durationMs)
+                    }
+                    it.onPartEnded(event.durationMs)
+                }?.parts.orEmpty()
+                takeParts = null
+
+                val uri = event.outputResults.outputUri.takeUnless {
+                    event.error == VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA || it == Uri.EMPTY
+                }
+
+                applicationScope.launch { addPhoneSound(recorder, uri, parts) }
+            }
+        }
+    }
+
+    private suspend fun addPhoneSound(
+        recorder: WotageiPhoneSoundRecorder,
+        videoUri: Uri?,
+        parts: List<WotageiTakeParts.Part>,
+    ) {
+        val soundFile = try {
+            withContext(Dispatchers.IO) {
+                recorder.stop()
+
+                when (videoUri != null && parts.isNotEmpty() && recorder.hasSound) {
+                    true -> phoneSound.createFile("wav").also { recorder.writeWav(parts, it) }
+                    false -> null
+                }
+            }
+        } catch (e: IOException) {
+            Log.e(LOG_TAG, "Can't save the phone's sound", e)
+            phoneSoundProblems.emit(R.string.wotagei_mux_failed)
+            return
+        } finally {
+            recorder.delete()
+        }
+
+        if (videoUri == null || parts.isEmpty()) {
+            return
+        }
+
+        if (soundFile == null) {
+            phoneSoundProblems.emit(R.string.wotagei_phone_sound_silent)
+            return
+        }
+
+        val durationMs = parts.sumOf { it.durationMs }
+        val track = WotageiTrack(
+            uri = Uri.fromFile(soundFile),
+            title = "",
+            durationMs = durationMs,
+            offsetMs = 0L,
+            endMs = durationMs,
+            mixWithMic = false,
+        )
+        muxer.enqueue(WotageiAudioMuxer.Take(videoUri, track, 0L)).invokeOnCompletion {
+            soundFile.delete()
+        }
+    }
+
+    private fun discardPhoneRecorder() {
+        phoneRecorder?.let {
+            it.stop()
+            it.delete()
+        }
+        phoneRecorder = null
+        takeParts = null
+    }
+
     /**
      * Resume a paused recording. With a backing track the music starts slightly earlier, and the
      * recording picks up exactly where it was in the song.
@@ -306,6 +444,13 @@ class WotageiController(
     }
 
     /**
+     * Must be called right before pausing a recording.
+     */
+    fun onPauseRequested() {
+        pauseRequestedAtMs = SystemClock.elapsedRealtime()
+    }
+
+    /**
      * Must be called right before stopping a recording.
      */
     fun onStopRequested() {
@@ -318,6 +463,7 @@ class WotageiController(
     fun release() {
         resumeJob?.cancel()
         player.stop()
+        phoneSound.release()
     }
 
     private fun startPlayer(track: WotageiTrack) = player.start(track, ::onPlayerFinished)
@@ -349,7 +495,9 @@ class WotageiController(
         trackEnabled: Boolean,
         track: WotageiTrack?,
         micEnabled: Boolean,
+        phoneSoundReady: Boolean,
     ) = when {
+        phoneSoundReady -> WotageiAudioMode.PHONE
         trackEnabled && track != null -> WotageiAudioMode.TRACK
         micEnabled -> WotageiAudioMode.MIC
         else -> WotageiAudioMode.SILENT

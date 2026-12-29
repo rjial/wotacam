@@ -60,9 +60,20 @@
     <string name="wotagei_preset_studio">Dim studio or indoor light (ISO %1$d)</string>
 
     <!-- Audio -->
-    <string name="wotagei_audio_mic">MIC</string>
-    <string name="wotagei_audio_silent">SILENT</string>
-    <string name="wotagei_audio_track">TRACK</string>
+    <string name="wotagei_audio_mic">Audio: microphone</string>
+    <string name="wotagei_audio_silent">Audio: silent</string>
+    <string name="wotagei_audio_track">Audio: music</string>
+    <string name="wotagei_audio_phone">Audio: phone sound</string>
+    <string name="wotagei_audio_menu_mic">Microphone</string>
+    <string name="wotagei_audio_menu_silent">Silent</string>
+    <string name="wotagei_audio_menu_phone">Phone sound</string>
+    <string name="wotagei_audio_menu_track">Music: %1$s</string>
+
+    <!-- Phone sound -->
+    <string name="wotagei_phone_sound_on">Phone sound is on. Play the song in split screen or a floating window, then record.</string>
+    <string name="wotagei_phone_sound_notification">Videos get the sound of other apps</string>
+    <string name="wotagei_phone_sound_failed">Can\'t record the phone\'s sound. Choose Phone sound again.</string>
+    <string name="wotagei_phone_sound_silent">Video is silent: nothing was playing, or the app blocks recording.</string>
 
     <!-- Backing track -->
     <string name="wotagei_track_start">Start</string>
@@ -75,13 +86,15 @@
     <string name="wotagei_track_preview_stop">Stop</string>
     <string name="wotagei_track_mix">Mix with mic</string>
     <string name="wotagei_track_mix_summary">Keep calls and shouts softly underneath the music. When off, the video only has the song.</string>
+    <string name="wotagei_track_choose">Choose song</string>
+    <string name="wotagei_track_trim">Trim song</string>
     <string name="wotagei_track_replace">Change song</string>
     <string name="wotagei_track_unsupported">Can\'t read this audio file. Try an MP3, M4A, WAV, FLAC or OGG.</string>
     <string name="wotagei_track_no_picker">No file picker available on this device.</string>
     <string name="wotagei_track_playback_failed">Can\'t play the song, so recording didn\'t start. Choose the file again.</string>
-    <string name="wotagei_mux_progress">Adding music…</string>
-    <string name="wotagei_mux_wait">Still adding the music, wait a moment</string>
-    <string name="wotagei_mux_failed">Couldn\'t add the music. The original video is in your gallery.</string>
+    <string name="wotagei_mux_progress">Adding sound…</string>
+    <string name="wotagei_mux_wait">Still adding the sound, wait a moment</string>
+    <string name="wotagei_mux_failed">Couldn\'t add the sound. The original video is in your gallery.</string>
 
     <!-- Grid -->
     <string name="wotagei_grid_toggle">Grid</string>

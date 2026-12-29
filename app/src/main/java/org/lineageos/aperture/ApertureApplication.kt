@@ -17,6 +17,7 @@ import org.lineageos.aperture.repositories.MediaRepository
 import org.lineageos.aperture.repositories.OverlaysRepository
 import org.lineageos.aperture.repositories.PreferencesRepository
 import org.lineageos.aperture.wotagei.WotageiAudioMuxer
+import org.lineageos.aperture.wotagei.WotageiPhoneSound
 
 class ApertureApplication : Application() {
     val coroutineScope = MainScope()
@@ -26,6 +27,7 @@ class ApertureApplication : Application() {
     val overlaysRepository by lazy { OverlaysRepository(this) }
     val preferencesRepository by lazy { PreferencesRepository(this, coroutineScope) }
     val wotageiAudioMuxer by lazy { WotageiAudioMuxer(this, coroutineScope) }
+    val wotageiPhoneSound by lazy { WotageiPhoneSound(this) }
 
     @SuppressLint("RestrictedApi")
     override fun onCreate() {

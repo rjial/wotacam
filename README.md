@@ -22,14 +22,18 @@ A video camera for wotagei (glowstick dance), built for dark venues. It is a mod
   only, never recorded.
 - **Grid**: 4x4 with diagonals and a level line. The other grids are in the panel. Preview only.
 - **Presets**: Outdoor Night (ISO 800), Very Dark (ISO 1600), Dim Studio (ISO 320).
-- **Audio**: microphone, silent, or a backing track.
+- **Audio**: microphone, silent, the phone's sound, or a backing track. Tap the last icon above
+  the shutter to choose between them, and to pick or trim the song.
 - **Backing track**: pick a file, then drag the handles on its waveform or type the
   times to choose where it starts and ends. The chosen part plays from the countdown on, and is
   merged into the finished video as AAC, replacing the microphone or mixed with it.
+- **Phone sound**: adds what another app plays to the video, without the noise of the room. Android 10
+  or newer. Android asks for permission every time it's turned on, and other apps can refuse to be
+  recorded. Their video or music app has to keep playing, for example in split screen.
 
-The four icons above the shutter open one slider at a time, tapping the icon again closes it. The
-other controls are in the panel behind the button in the top left corner, together with Aperture's
-own.
+The first four icons above the shutter open one slider at a time, tapping the icon again closes it.
+The other controls are in the panel behind the button in the top left corner, together with
+Aperture's own.
 
 On cameras without manual exposure the app says so, and the slider changes the exposure
 compensation instead. Without manual color control the closest white balance preset is used, and
@@ -71,11 +75,11 @@ These original files were modified for more than that:
 | File | Change |
 | --- | --- |
 | `app/build.gradle.kts`, `gradle/libs.versions.toml` | Application ID `io.github.rjial.wotageicam`, Media3 Transformer, test dependencies, no Coil |
-| `app/src/main/AndroidManifest.xml` | App name |
-| `ApertureApplication.kt`, `viewmodels/ApertureViewModel.kt` | Audio merger that outlives the screen |
+| `app/src/main/AndroidManifest.xml` | App name, phone sound service |
+| `ApertureApplication.kt`, `viewmodels/ApertureViewModel.kt` | Audio merger and phone sound that outlive the screen |
 | `CameraActivity.kt` | Wotagei controls, capture options split from camera binding, countdown cancelled when leaving the app, volume buttons during a take, panel turns with the device and closes when recording |
 | `models/Camera.kt` | Manual exposure, white balance and focus capabilities |
-| `models/Event.kt` | Track playback failure event |
+| `models/Event.kt` | Track playback and phone sound failure events |
 | `models/GridMode.kt` | Diagonal grid |
 | `ext/View.kt` | The panel slides in from the top |
 | `ui/views/GridView.kt` | Player lines, diagonal grid, thinner lines |

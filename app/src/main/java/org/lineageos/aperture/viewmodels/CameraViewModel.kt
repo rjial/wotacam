@@ -110,6 +110,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
         applicationScope,
         preferencesRepository,
         wotageiAudioMuxer,
+        wotageiPhoneSound,
         ::stopVideoRecording,
     )
 
@@ -600,7 +601,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
         videoRecording,
         wotagei.audioMode,
     ) { cameraState, videoRecording, wotageiAudioMode ->
-        cameraState == CameraState.IDLE || (wotageiAudioMode != WotageiAudioMode.TRACK &&
+        cameraState == CameraState.IDLE || (!wotageiAudioMode.hasMusic &&
                 videoRecording?.isAudioSourceConfigured == true)
     }
 
@@ -785,9 +786,15 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
             delay(delayTime)
 
             // Other apps asking for a video get it as recorded, without a backing track
+            val audioMode = wotagei.audioMode.value
             if (!inSingleCaptureMode.value && !wotagei.prepareTake()) {
                 cameraState.value = CameraState.IDLE
-                emitEvent(Event.WotageiTrackPlaybackFailed)
+                emitEvent(
+                    when (audioMode) {
+                        WotageiAudioMode.PHONE -> Event.WotageiPhoneSoundFailed
+                        else -> Event.WotageiTrackPlaybackFailed
+                    }
+                )
                 return@launch
             }
 
@@ -850,7 +857,11 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
 
     fun onVideoRecordingStateButtonPress() {
         when (cameraState.value) {
-            CameraState.RECORDING_VIDEO -> videoRecording.value?.pause()
+            CameraState.RECORDING_VIDEO -> {
+                wotagei.onPauseRequested()
+                videoRecording.value?.pause()
+            }
+
             CameraState.RECORDING_VIDEO_PAUSED -> videoRecording.value?.let(wotagei::resume)
             else -> error(
                 "videoRecordingStateButton clicked while in invalid state: ${cameraState.value}"

@@ -175,20 +175,6 @@
                 android:drawableTop="@drawable/ic_wotagei_preset"
                 android:text="@string/wotagei_preset_night_short" />
 
-            <Button
-                android:id="@+id/micButton"
-                style="@style/Theme.Aperture.Camera.SecondaryTopBarButton"
-                android:drawableTop="@drawable/ic_mic_on"
-                android:text="@string/wotagei_audio_mic" />
-
-            <Button
-                android:id="@+id/wotageiTrackButton"
-                style="@style/Theme.Aperture.Camera.SecondaryTopBarButton"
-                android:drawableTop="@drawable/ic_wotagei_track"
-                android:visibility="gone"
-                tools:text="00:42"
-                tools:visibility="visible" />
-
             <!-- Video settings -->
             <Button
                 android:id="@+id/videoQualityButton"

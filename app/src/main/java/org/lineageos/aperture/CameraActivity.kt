@@ -121,7 +121,6 @@ import org.lineageos.aperture.utils.PermissionsManager
 import org.lineageos.aperture.utils.ShortcutsUtils
 import org.lineageos.aperture.utils.TimeUtils
 import org.lineageos.aperture.viewmodels.CameraViewModel
-import org.lineageos.aperture.wotagei.WotageiAudioMode
 import org.lineageos.aperture.wotagei.WotageiHud
 import org.lineageos.aperture.wotagei.setWotageiExposure
 import org.lineageos.aperture.wotagei.setWotageiFocus
@@ -147,7 +146,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
     private val lensSelectorLayout by lazy { findViewById<LensSelectorLayout>(R.id.lensSelectorLayout) }
     private val levelerView by lazy { findViewById<LevelerView>(R.id.levelerView) }
     private val mainLayout by lazy { findViewById<ConstraintLayout>(R.id.mainLayout) }
-    private val micButton by lazy { findViewById<Button>(R.id.micButton) }
+    private val micButton by lazy { findViewById<ImageButton>(R.id.micButton) }
     private val previewBlurView by lazy { findViewById<PreviewBlurView>(R.id.previewBlurView) }
     private val proButton by lazy { findViewById<ImageButton>(R.id.proButton) }
     private val primaryBarLayout by lazy { findViewById<ConstraintLayout>(R.id.primaryBarLayout) }
@@ -575,6 +574,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                         Toast.makeText(
                             this@CameraActivity,
                             R.string.wotagei_track_playback_failed,
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+
+                    is Event.WotageiPhoneSoundFailed -> {
+                        startShutterAnimation(ShutterAnimation.VideoEnd)
+                        Toast.makeText(
+                            this@CameraActivity,
+                            R.string.wotagei_phone_sound_failed,
                             Toast.LENGTH_LONG,
                         ).show()
                     }
@@ -1570,20 +1578,20 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
     }
 
     /**
-     * Get what a hardware key does right now. The volume buttons don't act as the shutter while the
-     * backing track plays, the user wants to change how loud it is.
+     * Get what a hardware key does right now. The volume buttons don't act as the shutter while
+     * music plays, the user wants to change how loud it is.
      */
     private fun getHardwareKeyAction(hardwareKey: HardwareKey): GestureAction {
         val gestureAction = viewModel.getHardwareKeyAction(hardwareKey)
 
-        val isTakeWithTrack = viewModel.cameraState.value != CameraState.IDLE
-                && viewModel.wotagei.audioMode.value == WotageiAudioMode.TRACK
+        val isTakeWithMusic = viewModel.cameraState.value != CameraState.IDLE
+                && viewModel.wotagei.audioMode.value.hasMusic
                 && !viewModel.inSingleCaptureMode.value
 
         return when {
             hardwareKey == HardwareKey.VOLUME
                     && gestureAction == GestureAction.SHUTTER
-                    && isTakeWithTrack -> GestureAction.DEFAULT
+                    && isTakeWithMusic -> GestureAction.DEFAULT
 
             else -> gestureAction
         }
@@ -1625,7 +1633,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
             GestureAction.MIC_MUTE -> {
                 if (micButton.isEnabled &&
-                    viewModel.wotagei.audioMode.value != WotageiAudioMode.TRACK &&
+                    !viewModel.wotagei.audioMode.value.hasMusic &&
                     event?.repeatCount == 0
                 ) {
                     viewModel.toggleVideoMicrophoneEnabled()

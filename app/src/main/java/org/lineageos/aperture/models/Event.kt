@@ -26,4 +26,9 @@ sealed interface Event {
      * The backing track can't be played, the recording didn't start.
      */
     data object WotageiTrackPlaybackFailed : Event
+
+    /**
+     * The phone's sound can't be recorded, the recording didn't start.
+     */
+    data object WotageiPhoneSoundFailed : Event
 }

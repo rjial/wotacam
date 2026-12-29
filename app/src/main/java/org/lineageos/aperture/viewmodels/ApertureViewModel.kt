@@ -22,6 +22,7 @@ abstract class ApertureViewModel(application: Application) : AndroidViewModel(ap
     protected val overlaysRepository = apertureApplication.overlaysRepository
     protected val preferencesRepository = apertureApplication.preferencesRepository
     protected val wotageiAudioMuxer = apertureApplication.wotageiAudioMuxer
+    protected val wotageiPhoneSound = apertureApplication.wotageiPhoneSound
 
     /**
      * A scope for work that must outlive the view model.
