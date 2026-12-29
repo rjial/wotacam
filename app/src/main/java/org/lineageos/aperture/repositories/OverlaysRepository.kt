@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.repositories
@@ -125,11 +127,6 @@ class OverlaysRepository(private val context: Context) {
     }.map { a ->
         a.key to a.value.toMap()
     }.toMap()
-
-    /**
-     * @see R.bool.config_enableHighResolution
-     */
-    val enableHighResolution = getBoolean(R.bool.config_enableHighResolution)
 
     private fun getBoolean(id: Int) = rroResources.firstNotNullOfOrNull {
         runCatching {

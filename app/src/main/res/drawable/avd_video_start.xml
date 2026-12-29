@@ -2,15 +2,11 @@
 <!--
      SPDX-FileCopyrightText: The LineageOS Project
      SPDX-License-Identifier: Apache-2.0
+
+     Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
 -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/ic_shutter_base">
-    <target
-        android:name="capture"
-        android:animation="@animator/video_start_cap_scale" />
-    <target
-        android:name="capture_src"
-        android:animation="@animator/video_start_cap_alpha" />
     <target
         android:name="record_src"
         android:animation="@animator/video_start_rec_square" />

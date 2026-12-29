@@ -7,10 +7,6 @@
 
 package org.lineageos.aperture.models
 
-import androidx.camera.core.ImageCapture
-import androidx.camera.core.ImageCaptureException
-import java.io.ByteArrayOutputStream
-
 /**
  * A generic event, emitted by the VM, handled by the activity.
  * Consider those as one-shot events, so they shouldn't be handled more than once per emission.
@@ -22,11 +18,6 @@ sealed interface Event {
     data object NoCamera : Event
 
     /**
-     * Show the force torch introduction.
-     */
-    data object ShowForceTorchHelp : Event
-
-    /**
      * Start the flip camera button animation.
      */
     data object FlipCameraAnimation : Event
@@ -35,20 +26,4 @@ sealed interface Event {
      * The backing track can't be played, the recording didn't start.
      */
     data object WotageiTrackPlaybackFailed : Event
-
-    /**
-     * Photo capture event.
-     */
-    sealed interface PhotoCaptureStatus : Event {
-        data object CaptureStarted : PhotoCaptureStatus
-
-        data class ImageSaved(
-            val output: ImageCapture.OutputFileResults,
-            val photoOutputStream: ByteArrayOutputStream?,
-        ) : PhotoCaptureStatus
-
-        data class Error(
-            val exception: ImageCaptureException,
-        ) : PhotoCaptureStatus
-    }
 }

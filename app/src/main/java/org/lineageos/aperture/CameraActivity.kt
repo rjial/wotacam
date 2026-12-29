@@ -12,11 +12,8 @@ import android.app.KeyguardManager
 import android.content.ClipData
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.graphics.BitmapFactory
-import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.AnimatedVectorDrawable
-import android.graphics.drawable.ColorDrawable
 import android.icu.text.DecimalFormat
 import android.media.AudioManager
 import android.net.Uri
@@ -34,31 +31,25 @@ import android.view.MotionEvent
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
-import androidx.camera.core.AspectRatio
-import androidx.camera.core.ExperimentalZeroShutterLag
-import androidx.camera.core.ImageCapture
 import androidx.camera.core.MirrorMode
-import androidx.camera.core.resolutionselector.AspectRatioStrategy
-import androidx.camera.core.resolutionselector.ResolutionSelector
-import androidx.camera.extensions.ExtensionMode
 import androidx.camera.video.Quality
 import androidx.camera.video.QualitySelector
 import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.CameraController
 import androidx.camera.view.PreviewView
-import androidx.camera.view.ScreenFlashView
 import androidx.camera.viewfinder.core.ZoomGestureDetector
-import androidx.cardview.widget.CardView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -72,27 +63,20 @@ import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import coil3.load
-import coil3.request.crossfade
-import coil3.request.error
-import coil3.request.fallback
-import coil3.size.Scale
-import coil3.video.VideoFrameDecoder
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.lineageos.aperture.ext.camera2CameraControl
-import org.lineageos.aperture.ext.flashMode
 import org.lineageos.aperture.ext.mapToRange
 import org.lineageos.aperture.ext.px
-import org.lineageos.aperture.ext.scale
 import org.lineageos.aperture.ext.setColorCorrectionAberrationMode
 import org.lineageos.aperture.ext.setDistortionCorrectionMode
 import org.lineageos.aperture.ext.setEdgeMode
@@ -103,24 +87,20 @@ import org.lineageos.aperture.ext.setPadding
 import org.lineageos.aperture.ext.setShadingMode
 import org.lineageos.aperture.ext.setVideoStabilizationMode
 import org.lineageos.aperture.ext.slide
-import org.lineageos.aperture.ext.slideDown
+import org.lineageos.aperture.ext.slideOut
 import org.lineageos.aperture.ext.smoothRotate
-import org.lineageos.aperture.ext.transform
 import org.lineageos.aperture.ext.updateBarsVisibility
 import org.lineageos.aperture.models.AssistantIntent
 import org.lineageos.aperture.models.CameraConfiguration
 import org.lineageos.aperture.models.CameraFacing
-import org.lineageos.aperture.models.CameraMode
 import org.lineageos.aperture.models.CameraState
 import org.lineageos.aperture.models.Event
 import org.lineageos.aperture.models.FlashMode
 import org.lineageos.aperture.models.GestureAction
 import org.lineageos.aperture.models.GridMode
 import org.lineageos.aperture.models.HardwareKey
-import org.lineageos.aperture.models.MediaType
 import org.lineageos.aperture.models.Permission
 import org.lineageos.aperture.models.PermissionState
-import org.lineageos.aperture.models.PhotoOutputFormat
 import org.lineageos.aperture.models.Rotation
 import org.lineageos.aperture.models.ThermalStatus
 import org.lineageos.aperture.models.TimerMode
@@ -128,8 +108,6 @@ import org.lineageos.aperture.models.VideoDynamicRange
 import org.lineageos.aperture.models.VideoMirrorMode
 import org.lineageos.aperture.models.VideoStabilizationMode
 import org.lineageos.aperture.ui.dialogs.LocationPermissionsDialog
-import org.lineageos.aperture.ui.dialogs.QrBottomSheetDialog
-import org.lineageos.aperture.ui.views.CameraModeSelectorLayout
 import org.lineageos.aperture.ui.views.CapturePreviewLayout
 import org.lineageos.aperture.ui.views.CountDownView
 import org.lineageos.aperture.ui.views.GridView
@@ -139,39 +117,30 @@ import org.lineageos.aperture.ui.views.LensSelectorLayout
 import org.lineageos.aperture.ui.views.LevelerView
 import org.lineageos.aperture.ui.views.PreviewBlurView
 import org.lineageos.aperture.ui.views.VerticalSlider
-import org.lineageos.aperture.utils.ExifUtils
-import org.lineageos.aperture.utils.GoogleLensUtils
 import org.lineageos.aperture.utils.PermissionsManager
 import org.lineageos.aperture.utils.ShortcutsUtils
+import org.lineageos.aperture.utils.TimeUtils
 import org.lineageos.aperture.viewmodels.CameraViewModel
 import org.lineageos.aperture.wotagei.WotageiAudioMode
 import org.lineageos.aperture.wotagei.WotageiHud
 import org.lineageos.aperture.wotagei.setWotageiExposure
-import java.io.ByteArrayInputStream
+import org.lineageos.aperture.wotagei.setWotageiFocus
 import java.io.FileNotFoundException
-import java.io.InputStream
-import kotlin.math.abs
 import kotlin.reflect.safeCast
 import androidx.camera.core.CameraState as CameraXCameraState
 
-@androidx.annotation.OptIn(ExperimentalCamera2Interop::class, ExperimentalZeroShutterLag::class)
+@androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
 open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
     // View models
     private val viewModel by viewModels<CameraViewModel>()
 
     // Views
-    private val aspectRatioButton by lazy { findViewById<Button>(R.id.aspectRatioButton) }
-    private val cameraModeSelectorLayout by lazy { findViewById<CameraModeSelectorLayout>(R.id.cameraModeSelectorLayout) }
     private val capturePreviewLayout by lazy { findViewById<CapturePreviewLayout>(R.id.capturePreviewLayout) }
     private val countDownView by lazy { findViewById<CountDownView>(R.id.countDownView) }
-    private val effectButton by lazy { findViewById<Button>(R.id.effectButton) }
     private val exposureLevel by lazy { findViewById<VerticalSlider>(R.id.exposureLevel) }
     private val flashButton by lazy { findViewById<ImageButton>(R.id.flashButton) }
     private val flipCameraButton by lazy { findViewById<ImageButton>(R.id.flipCameraButton) }
-    private val galleryButtonCardView by lazy { findViewById<CardView>(R.id.galleryButtonCardView) }
-    private val galleryButtonIconImageView by lazy { findViewById<ImageView>(R.id.galleryButtonIconImageView) }
-    private val galleryButtonPreviewImageView by lazy { findViewById<ImageView>(R.id.galleryButtonPreviewImageView) }
-    private val googleLensButton by lazy { findViewById<ImageButton>(R.id.googleLensButton) }
+    private val galleryButton by lazy { findViewById<ImageButton>(R.id.galleryButton) }
     private val gridButton by lazy { findViewById<Button>(R.id.gridButton) }
     private val gridView by lazy { findViewById<GridView>(R.id.gridView) }
     private val islandView by lazy { findViewById<IslandView>(R.id.islandView) }
@@ -181,12 +150,13 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
     private val micButton by lazy { findViewById<Button>(R.id.micButton) }
     private val previewBlurView by lazy { findViewById<PreviewBlurView>(R.id.previewBlurView) }
     private val proButton by lazy { findViewById<ImageButton>(R.id.proButton) }
-    private val screenFlashView by lazy { findViewById<ScreenFlashView>(R.id.screenFlashView) }
-    private val secondaryBottomBarLayout by lazy { findViewById<ConstraintLayout>(R.id.secondaryBottomBarLayout) }
+    private val primaryBarLayout by lazy { findViewById<ConstraintLayout>(R.id.primaryBarLayout) }
     private val secondaryTopBarLayout by lazy { findViewById<HorizontalScrollView>(R.id.secondaryTopBarLayout) }
     private val settingsButton by lazy { findViewById<Button>(R.id.settingsButton) }
     private val shutterButton by lazy { findViewById<ImageButton>(R.id.shutterButton) }
     private val timerButton by lazy { findViewById<Button>(R.id.timerButton) }
+    private val topBarLayout by lazy { findViewById<FrameLayout>(R.id.topBarLayout) }
+    private val videoDurationTextView by lazy { findViewById<TextView>(R.id.videoDurationTextView) }
     private val videoFrameRateButton by lazy { findViewById<Button>(R.id.videoFrameRateButton) }
     private val videoQualityButton by lazy { findViewById<Button>(R.id.videoQualityButton) }
     private val videoRecordingStateButton by lazy { findViewById<ImageButton>(R.id.videoRecordingStateButton) }
@@ -209,35 +179,12 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
      */
     private val secureMediaUris = ArrayDeque<Uri>()
 
-    // QR
-    private val qrBottomSheetDialog by lazy { QrBottomSheetDialog(this) }
-    private val isGoogleLensAvailable by lazy { GoogleLensUtils.isGoogleLensAvailable(this) }
-
     private var viewFinderTouchEvent: MotionEvent? = null
     private val gestureDetector by lazy {
         GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapUp(e: MotionEvent): Boolean {
                 viewFinderTouchEvent = e
                 return false
-            }
-
-            override fun onFling(
-                e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float
-            ): Boolean {
-                return e1?.let {
-                    if (!handler.hasMessages(MSG_ON_PINCH_TO_ZOOM) &&
-                        abs(it.x - e2.x) > 75 * resources.displayMetrics.density
-                    ) {
-                        if (e2.x > it.x) {
-                            // Left to right
-                            viewModel.previousCameraMode()
-                        } else {
-                            // Right to left
-                            viewModel.nextCameraMode()
-                        }
-                    }
-                    true
-                } ?: false
             }
         })
     }
@@ -250,8 +197,6 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
                 is ZoomGestureDetector.ZoomEvent.Move -> {
                     viewModel.cameraController.onPinchToZoom(it.incrementalScaleFactor)
-                    handler.removeMessages(MSG_ON_PINCH_TO_ZOOM)
-                    handler.sendMessageDelayed(handler.obtainMessage(MSG_ON_PINCH_TO_ZOOM), 500)
                 }
 
                 is ZoomGestureDetector.ZoomEvent.End -> {
@@ -309,24 +254,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         }
     }
 
-    private val forceTorchSnackbar by lazy {
-        Snackbar.make(
-            secondaryBottomBarLayout, R.string.force_torch_help, Snackbar.LENGTH_INDEFINITE
-        )
-            .setAnchorView(secondaryBottomBarLayout)
-            .setAction(android.R.string.ok) {
-                viewModel.setForceModeHelpShown(true)
-            }
-    }
-
     enum class ShutterAnimation(val resourceId: Int) {
-        InitPhoto(R.drawable.avd_photo_capture),
-        InitVideo(R.drawable.avd_mode_video_photo),
+        Init(R.drawable.avd_video_start),
 
-        PhotoCapture(R.drawable.avd_photo_capture),
-        PhotoToVideo(R.drawable.avd_mode_photo_video),
-
-        VideoToPhoto(R.drawable.avd_mode_video_photo),
         VideoStart(R.drawable.avd_video_start),
         VideoEnd(R.drawable.avd_video_end),
     }
@@ -339,39 +269,13 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
     private val intentActions = mapOf(
         // Intents
-        MediaStore.ACTION_IMAGE_CAPTURE to {
-            viewModel.initialCameraMode = CameraMode.PHOTO
-            viewModel.inSingleCaptureMode.value = true
-        },
-        MediaStore.ACTION_IMAGE_CAPTURE_SECURE to {
-            viewModel.initialCameraMode = CameraMode.PHOTO
-            viewModel.inSingleCaptureMode.value = true
-        },
         MediaStore.ACTION_VIDEO_CAPTURE to {
-            viewModel.initialCameraMode = CameraMode.VIDEO
             viewModel.inSingleCaptureMode.value = true
-        },
-        MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA to {
-            viewModel.initialCameraMode = CameraMode.PHOTO
-        },
-        MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE to {
-            viewModel.initialCameraMode = CameraMode.PHOTO
-        },
-        MediaStore.INTENT_ACTION_VIDEO_CAMERA to {
-            viewModel.initialCameraMode = CameraMode.VIDEO
         },
 
         // Shortcuts
-        ShortcutsUtils.SHORTCUT_ID_SELFIE to {
-            viewModel.initialCameraMode = CameraMode.PHOTO
-            viewModel.initialCameraFacing = CameraFacing.FRONT
-        },
         ShortcutsUtils.SHORTCUT_ID_VIDEO to {
-            viewModel.initialCameraMode = CameraMode.VIDEO
             viewModel.initialCameraFacing = CameraFacing.BACK
-        },
-        ShortcutsUtils.SHORTCUT_ID_QR to {
-            viewModel.initialCameraMode = CameraMode.QR
         },
     )
     private val assistantIntent
@@ -411,11 +315,6 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         // Register shortcuts
         ShortcutsUtils.registerShortcuts(this)
 
-        // Initialize initial camera mode
-        overrideInitialCameraMode()?.let {
-            viewModel.initialCameraMode = it
-        }
-
         // Handle intent
         intent.action?.let {
             intentActions[it]?.invoke()
@@ -434,10 +333,14 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         ViewCompat.setOnApplyWindowInsetsListener(mainLayout) { _, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
 
-            cameraModeSelectorLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = insets.bottom
-                leftMargin = insets.left
-                rightMargin = insets.right
+            val cutoutInsets = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
+
+            topBarLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                topMargin = maxOf(cutoutInsets.top, 16.px)
+            }
+
+            lensSelectorLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = insets.bottom + 8.px
             }
 
             capturePreviewLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> {
@@ -450,12 +353,10 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         }
 
         // Set secondary top bar button callbacks
-        aspectRatioButton.setOnClickListener { viewModel.cyclePhotoAspectRatio() }
         videoQualityButton.setOnClickListener { viewModel.cycleVideoQuality() }
         videoFrameRateButton.setOnClickListener { viewModel.cycleVideoFrameRate() }
         videoDynamicRangeButton.setOnClickListener { viewModel.cycleVideoDynamicRange() }
-        effectButton.setOnClickListener { viewModel.cycleExtensionMode() }
-        gridButton.setOnClickListener { viewModel.cycleGridMode() }
+        gridButton.setOnClickListener { viewModel.cycleGridStyle() }
         timerButton.setOnClickListener { viewModel.toggleTimerMode() }
         settingsButton.setOnClickListener { openSettings() }
 
@@ -465,13 +366,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         proButton.setOnClickListener {
             secondaryTopBarLayout.slide()
         }
-        googleLensButton.setOnClickListener {
-            dismissKeyguardAndRun {
-                GoogleLensUtils.launchGoogleLens(this)
-            }
-        }
-        flashButton.setOnClickListener { viewModel.cycleFlashMode(false) }
-        flashButton.setOnLongClickListener { viewModel.cycleFlashMode(true) }
+        flashButton.setOnClickListener { viewModel.cycleFlashMode() }
 
         // Observe manual focus
         viewFinder.setOnTouchListener { _, event ->
@@ -481,6 +376,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
             return@setOnTouchListener gestureDetector.onTouchEvent(event)
         }
         viewFinder.setOnClickListener {
+            // Tapping to focus needs autofocus
+            viewModel.wotagei.focusDistance.value = null
+
             // Reset exposure level to 0 EV
             viewModel.setExposureCompensationLevel(0.5f)
 
@@ -489,7 +387,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
             handler.removeMessages(MSG_HIDE_EXPOSURE_SLIDER)
             handler.sendMessageDelayed(handler.obtainMessage(MSG_HIDE_EXPOSURE_SLIDER), 2000)
 
-            secondaryTopBarLayout.slideDown()
+            secondaryTopBarLayout.slideOut()
         }
 
         // Observe preview stream state
@@ -538,34 +436,21 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         }
 
         shutterButton.setOnClickListener {
-            // Shutter animation
-            when (viewModel.cameraMode.value) {
-                CameraMode.PHOTO -> startShutterAnimation(ShutterAnimation.PhotoCapture)
-                CameraMode.VIDEO -> {
-                    if (countDownView.cancelCountDown()) {
-                        viewModel.wotagei.onCountdownCancelled()
-                        viewModel.cameraState.value = CameraState.IDLE
-                        startShutterAnimation(ShutterAnimation.VideoEnd)
-                        return@setOnClickListener
-                    }
-                    if (viewModel.cameraState.value == CameraState.IDLE) {
-                        startShutterAnimation(ShutterAnimation.VideoStart)
-                    }
-                }
-
-                else -> {}
+            if (countDownView.cancelCountDown()) {
+                viewModel.wotagei.onCountdownCancelled()
+                viewModel.cameraState.value = CameraState.IDLE
+                startShutterAnimation(ShutterAnimation.VideoEnd)
+                return@setOnClickListener
             }
 
-            startTimerAndRun {
-                when (viewModel.cameraMode.value) {
-                    CameraMode.PHOTO -> viewModel.takePhoto()
-                    CameraMode.VIDEO -> viewModel.captureVideo()
-                    else -> {}
-                }
+            if (viewModel.cameraState.value == CameraState.IDLE) {
+                startShutterAnimation(ShutterAnimation.VideoStart)
             }
+
+            startTimerAndRun(viewModel::captureVideo)
         }
 
-        galleryButtonCardView.setOnClickListener { openGallery() }
+        galleryButton.setOnClickListener { openGallery() }
 
         // Set lens switching callback
         lensSelectorLayout.onCameraChangeCallback = {
@@ -579,31 +464,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         }
 
         // Set capture preview callback
-        capturePreviewLayout.onChoiceCallback = { input ->
-            when (input) {
-                null -> {
-                    capturePreviewLayout.isVisible = false
-                }
-
-                is InputStream,
-                is Uri -> sendIntentResultAndExit(input)
-
-                else -> throw Exception("Invalid input")
+        capturePreviewLayout.onChoiceCallback = { uri ->
+            when (uri) {
+                null -> capturePreviewLayout.isVisible = false
+                else -> sendIntentResultAndExit(uri)
             }
-        }
-
-        // Set mode selector callback
-        cameraModeSelectorLayout.onModeSelectedCallback = {
-            viewModel.setCameraMode(it)
         }
 
         // Bind viewfinder and preview blur view
         previewBlurView.previewView = viewFinder
-
-        // Observe QR dialog dismiss
-        qrBottomSheetDialog.setOnDismissListener {
-            viewModel.onQrDialogDismissed()
-        }
 
         lifecycleScope.launch {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -659,7 +528,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         wotageiHud.onStop()
 
         // Don't leave the backing track playing in background
-        if (viewModel.cameraMode.value == CameraMode.VIDEO && countDownView.cancelCountDown()) {
+        if (countDownView.cancelCountDown()) {
             viewModel.wotagei.onCountdownCancelled()
             viewModel.cameraState.value = CameraState.IDLE
             startShutterAnimation(ShutterAnimation.VideoEnd)
@@ -669,9 +538,6 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
     }
 
     override fun onDestroy() {
-        // Detach CameraController from ScreenFlashView
-        screenFlashView.setController(null)
-
         // Detach CameraController from PreviewView
         viewFinder.controller = null
 
@@ -688,23 +554,18 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         false -> handleHardwareKeyUp(keyCode, event) ?: super.onKeyUp(keyCode, event)
     }
 
-    /**
-     * This is a method that can be overridden to set the initial camera mode and facing.
-     * It's gonna have priority over shared preferences and intents.
-     */
-    protected open fun overrideInitialCameraMode(): CameraMode? = null
-
     private fun CoroutineScope.loadData() {
         with(wotageiHud) { observe() }
+
+        // The recording may have ended while the activity was stopped
+        if (viewModel.cameraState.value == CameraState.IDLE) {
+            startShutterAnimation(ShutterAnimation.Init)
+        }
 
         launch {
             viewModel.event.collect { event ->
                 when (event) {
                     is Event.NoCamera -> noCamera()
-
-                    is Event.ShowForceTorchHelp -> if (!forceTorchSnackbar.isShownOrQueued) {
-                        forceTorchSnackbar.show()
-                    }
 
                     is Event.FlipCameraAnimation ->
                         (flipCameraButton.drawable as AnimatedVectorDrawable).start()
@@ -716,38 +577,6 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                             R.string.wotagei_track_playback_failed,
                             Toast.LENGTH_LONG,
                         ).show()
-                    }
-
-                    is Event.PhotoCaptureStatus -> when (event) {
-                        is Event.PhotoCaptureStatus.CaptureStarted -> {
-                            viewFinder.foreground = ColorDrawable(Color.BLACK)
-                            ValueAnimator.ofInt(0, 255, 0).apply {
-                                addUpdateListener { anim ->
-                                    viewFinder.foreground.alpha = anim.animatedValue as Int
-                                }
-                            }.start()
-                        }
-
-                        is Event.PhotoCaptureStatus.ImageSaved -> {
-                            if (!viewModel.inSingleCaptureMode.value) {
-                                onCapturedMedia(event.output.savedUri)
-                            } else {
-                                event.output.savedUri?.let {
-                                    openCapturePreview(it, MediaType.PHOTO)
-                                }
-                                event.photoOutputStream?.use {
-                                    openCapturePreview(
-                                        ByteArrayInputStream(
-                                            event.photoOutputStream.toByteArray()
-                                        )
-                                    )
-                                }
-                            }
-                        }
-
-                        is Event.PhotoCaptureStatus.Error -> {
-                            // Do nothing
-                        }
                     }
                 }
             }
@@ -761,56 +590,12 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
         launch {
             // The current value gets applied when the camera is bound
-            viewModel.wotagei.exposure.drop(1).collect {
+            combine(
+                viewModel.wotagei.exposure,
+                viewModel.wotagei.whiteBalance,
+                viewModel.wotagei.focusDistance,
+            ) { _, _, _ -> }.drop(1).collect {
                 updateCaptureRequestOptions(viewModel.cameraConfiguration.first())
-            }
-        }
-
-        launch {
-            viewModel.cameraMode.collectLatest { cameraMode ->
-                // Hide secondary top bar
-                secondaryTopBarLayout.isVisible = false
-
-                // Update secondary top bar buttons
-                aspectRatioButton.isVisible = cameraMode != CameraMode.VIDEO
-                videoQualityButton.isVisible = cameraMode == CameraMode.VIDEO
-                videoFrameRateButton.isVisible = cameraMode == CameraMode.VIDEO
-                videoDynamicRangeButton.isVisible = cameraMode == CameraMode.VIDEO
-                micButton.isVisible = cameraMode == CameraMode.VIDEO
-
-                // Update secondary bottom bar buttons
-                proButton.isVisible = cameraMode != CameraMode.QR
-                googleLensButton.isVisible = cameraMode == CameraMode.QR && isGoogleLensAvailable
-
-                // Update primary bar buttons
-                shutterButton.isInvisible = cameraMode == CameraMode.QR
-
-                // Update camera mode selector
-                cameraModeSelectorLayout.setCurrentCameraMode(cameraMode)
-            }
-        }
-
-        launch {
-            viewModel.cameraModeTransition.collectLatest { (oldCameraMode, newCameraMode) ->
-                when (oldCameraMode) {
-                    CameraMode.PHOTO -> when (newCameraMode) {
-                        CameraMode.VIDEO -> startShutterAnimation(ShutterAnimation.PhotoToVideo)
-                        else -> startShutterAnimation(ShutterAnimation.InitPhoto)
-                    }
-
-                    CameraMode.VIDEO -> when (newCameraMode) {
-                        CameraMode.PHOTO -> startShutterAnimation(ShutterAnimation.VideoToPhoto)
-                        else -> startShutterAnimation(ShutterAnimation.InitVideo)
-                    }
-
-                    CameraMode.QR, null -> when (newCameraMode) {
-                        CameraMode.PHOTO -> startShutterAnimation(ShutterAnimation.InitPhoto)
-
-                        CameraMode.VIDEO -> startShutterAnimation(ShutterAnimation.InitVideo)
-
-                        CameraMode.QR -> {}
-                    }
-                }
             }
         }
 
@@ -914,41 +699,37 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         }
 
         launch {
-            viewModel.inSingleCaptureMode.collectLatest { inSingleCaptureMode ->
-                // Update primary bar buttons
-                galleryButtonCardView.isInvisible = inSingleCaptureMode
-
-                // Update camera mode selector
-                cameraModeSelectorLayout.setInSingleCaptureMode(inSingleCaptureMode)
+            combine(
+                viewModel.inSingleCaptureMode,
+                viewModel.cameraState,
+            ) { inSingleCaptureMode, cameraState ->
+                inSingleCaptureMode || cameraState.isRecordingVideo
+            }.collectLatest {
+                galleryButton.isInvisible = it
             }
         }
 
         launch {
             viewModel.cameraState.collectLatest { cameraState ->
                 // Don't cover the stage during a take, it can be opened again
-                if (viewModel.cameraMode.value == CameraMode.VIDEO
-                    && (cameraState == CameraState.COUNTDOWN
-                            || cameraState == CameraState.PRE_RECORDING_VIDEO)
+                if (cameraState == CameraState.COUNTDOWN
+                    || cameraState == CameraState.PRE_RECORDING_VIDEO
                 ) {
-                    secondaryTopBarLayout.slideDown()
+                    secondaryTopBarLayout.slideOut()
                 }
 
                 // Update secondary bar buttons
                 timerButton.isEnabled = cameraState == CameraState.IDLE
-                aspectRatioButton.isEnabled = cameraState == CameraState.IDLE
-                effectButton.isEnabled = cameraState == CameraState.IDLE
                 settingsButton.isEnabled = cameraState == CameraState.IDLE
 
                 lensSelectorLayout.setCameraState(cameraState)
 
                 // Update primary bar buttons
-                galleryButtonCardView.isEnabled = cameraState == CameraState.IDLE
+                galleryButton.isEnabled = cameraState == CameraState.IDLE
                 // Shutter button must stay enabled
                 flipCameraButton.isEnabled = cameraState == CameraState.IDLE
                 videoRecordingStateButton.isVisible = cameraState.isRecordingVideo
-
-                // Update camera mode selector
-                cameraModeSelectorLayout.setCameraState(cameraState)
+                videoDurationTextView.isVisible = cameraState.isRecordingVideo
             }
         }
 
@@ -985,13 +766,14 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                     }
                 }
 
-                // Rotate secondary bottom bar buttons
+                // Rotate top bar buttons
                 proButton.smoothRotate(compensationValue)
                 lensSelectorLayout.setScreenRotation(screenRotation)
                 flashButton.smoothRotate(compensationValue)
 
                 // Rotate primary bar buttons
-                galleryButtonCardView.smoothRotate(compensationValue)
+                galleryButton.smoothRotate(compensationValue)
+                videoRecordingStateButton.smoothRotate(compensationValue)
                 shutterButton.smoothRotate(compensationValue)
                 flipCameraButton.smoothRotate(compensationValue)
 
@@ -1034,18 +816,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                 flashButton.setImageResource(
                     when (flashMode) {
                         FlashMode.OFF -> R.drawable.ic_flash_off
-                        FlashMode.AUTO -> R.drawable.ic_flash_auto
-                        FlashMode.ON -> R.drawable.ic_flash_on
                         FlashMode.TORCH -> R.drawable.ic_flashlight_on
-                        FlashMode.SCREEN -> R.drawable.ic_flash_screen
                     }
                 )
-            }
-        }
-
-        launch {
-            viewModel.isFlashButtonEnabled.collectLatest { isFlashButtonEnabled ->
-                flashButton.isEnabled = isFlashButtonEnabled
             }
         }
 
@@ -1059,12 +832,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                     when (gridMode) {
                         GridMode.OFF -> R.drawable.ic_grid_3x3_off
                         GridMode.ON_3 -> R.drawable.ic_grid_3x3
-                        GridMode.DUO -> R.drawable.ic_wotagei_grid_duo
-                        GridMode.TRIO -> R.drawable.ic_wotagei_grid_trio
-                        GridMode.GROUP -> R.drawable.ic_wotagei_grid_group
-                        GridMode.CUSTOM_LANES -> R.drawable.ic_wotagei_grid_custom
                         GridMode.ON_4 -> R.drawable.ic_grid_4x4
                         GridMode.ON_GOLDEN_RATIO -> R.drawable.ic_grid_goldenratio
+                        GridMode.ON_DIAGONAL -> R.drawable.ic_wotagei_grid
                     },
                     0,
                     0
@@ -1073,20 +843,17 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                     when (gridMode) {
                         GridMode.OFF -> R.string.grid_off
                         GridMode.ON_3 -> R.string.grid_on_3
-                        GridMode.DUO -> R.string.wotagei_grid_duo
-                        GridMode.TRIO -> R.string.wotagei_grid_trio
-                        GridMode.GROUP -> R.string.wotagei_grid_group
-                        GridMode.CUSTOM_LANES -> R.string.wotagei_grid_custom
                         GridMode.ON_4 -> R.string.grid_on_4
                         GridMode.ON_GOLDEN_RATIO -> R.string.grid_on_goldenratio
+                        GridMode.ON_DIAGONAL -> R.string.wotagei_grid_diagonal
                     }
                 )
             }
         }
 
         launch {
-            viewModel.wotageiGridLanes.collectLatest { lanes ->
-                gridView.customLanes = lanes
+            viewModel.wotagei.playerPositions.collectLatest { playerPositions ->
+                gridView.playerPositions = playerPositions
             }
         }
 
@@ -1114,8 +881,14 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         }
 
         launch {
-            viewModel.levelerEnabled.collectLatest { levelerEnabled ->
-                levelerView.isVisible = levelerEnabled
+            // The grid comes with a level line
+            combine(
+                viewModel.levelerEnabled,
+                viewModel.gridMode,
+            ) { levelerEnabled, gridMode ->
+                levelerEnabled || gridMode != GridMode.OFF
+            }.collectLatest {
+                levelerView.isVisible = it
             }
         }
 
@@ -1134,11 +907,11 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
             viewModel.thermalStatus.collectLatest { thermalStatus ->
                 val showSnackBar = { stringId: Int ->
                     Snackbar.make(
-                        secondaryBottomBarLayout,
+                        primaryBarLayout,
                         stringId,
                         Snackbar.LENGTH_INDEFINITE
                     )
-                        .setAnchorView(secondaryBottomBarLayout)
+                        .setAnchorView(primaryBarLayout)
                         .setAction(android.R.string.ok) {
                             // Do nothing
                         }
@@ -1240,56 +1013,6 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         }
 
         launch {
-            viewModel.photoAspectRatio.collectLatest { photoAspectRatio ->
-                // Update secondary bar buttons
-                aspectRatioButton.setText(
-                    when (photoAspectRatio) {
-                        AspectRatio.RATIO_4_3 -> R.string.aspect_ratio_4_3
-                        AspectRatio.RATIO_16_9 -> R.string.aspect_ratio_16_9
-                        else -> throw Exception("Unknown aspect ratio $photoAspectRatio")
-                    }
-                )
-            }
-        }
-
-        launch {
-            viewModel.photoEffect.collectLatest { photoEffect ->
-                // Update secondary bar buttons
-                effectButton.setCompoundDrawablesWithIntrinsicBounds(
-                    0,
-                    when (photoEffect) {
-                        ExtensionMode.NONE -> R.drawable.ic_blur_off
-                        ExtensionMode.BOKEH -> R.drawable.ic_effect_bokeh
-                        ExtensionMode.HDR -> R.drawable.ic_hdr_on
-                        ExtensionMode.NIGHT -> R.drawable.ic_clear_night
-                        ExtensionMode.FACE_RETOUCH -> R.drawable.ic_face_retouching_natural
-                        ExtensionMode.AUTO -> R.drawable.ic_hdr_auto
-                        else -> R.drawable.ic_blur_off
-                    },
-                    0,
-                    0
-                )
-                effectButton.setText(
-                    when (photoEffect) {
-                        ExtensionMode.NONE -> R.string.effect_none
-                        ExtensionMode.BOKEH -> R.string.effect_bokeh
-                        ExtensionMode.HDR -> R.string.effect_hdr
-                        ExtensionMode.NIGHT -> R.string.effect_night
-                        ExtensionMode.FACE_RETOUCH -> R.string.effect_face_retouch
-                        ExtensionMode.AUTO -> R.string.effect_auto
-                        else -> R.string.effect_none
-                    }
-                )
-            }
-        }
-
-        launch {
-            viewModel.isPhotoEffectButtonVisible.collectLatest { isPhotoEffectButtonVisible ->
-                effectButton.isVisible = isPhotoEffectButtonVisible
-            }
-        }
-
-        launch {
             viewModel.videoQuality.collectLatest { videoQuality ->
                 // Update secondary bar buttons
                 videoQualityButton.setCompoundDrawablesWithIntrinsicBounds(
@@ -1382,7 +1105,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
         launch {
             viewModel.videoRecordingDuration.collectLatest { videoRecordingDuration ->
-                cameraModeSelectorLayout.setVideoRecordingDuration(videoRecordingDuration)
+                videoDurationTextView.text =
+                    TimeUtils.convertNanosToString(videoRecordingDuration)
             }
         }
 
@@ -1419,20 +1143,11 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                             if (!viewModel.inSingleCaptureMode.value) {
                                 onCapturedMedia(videoRecordEvent.outputResults.outputUri)
                             } else {
-                                openCapturePreview(
-                                    videoRecordEvent.outputResults.outputUri,
-                                    MediaType.VIDEO,
-                                )
+                                openCapturePreview(videoRecordEvent.outputResults.outputUri)
                             }
                         }
                     }
                 }
-            }
-        }
-
-        launch {
-            viewModel.qrResult.collectLatest { qrResult ->
-                qrBottomSheetDialog.setQrResult(qrResult)
             }
         }
 
@@ -1457,24 +1172,14 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                 // Attach CameraController to PreviewView
                 viewFinder.controller = viewModel.cameraController
 
-                // Attach CameraController to ScreenFlashView
-                screenFlashView.setController(viewModel.cameraController)
-                screenFlashView.setScreenFlashWindow(window)
-
-                val videoRecordingAvailable = viewModel.isVideoRecordingAvailable()
-                if (viewModel.initialCameraMode == CameraMode.VIDEO && !videoRecordingAvailable) {
-                    // If an app asked for a video we have to bail out
-                    if (viewModel.inSingleCaptureMode.value) {
-                        Toast.makeText(
-                            this@CameraActivity,
-                            R.string.camcorder_unsupported_toast,
-                            Toast.LENGTH_LONG,
-                        ).show()
-                        finish()
-                        return@collect
-                    }
-                    // Fallback to photo mode
-                    viewModel.initialCameraMode = CameraMode.PHOTO
+                if (!viewModel.isVideoRecordingAvailable()) {
+                    Toast.makeText(
+                        this@CameraActivity,
+                        R.string.camcorder_unsupported_toast,
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    finish()
+                    return@collect
                 }
 
                 if (!viewModel.initializeCameraConfiguration()) {
@@ -1497,9 +1202,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
         // Start or reset animation
         when (shutterAnimation) {
-            ShutterAnimation.InitPhoto,
-            ShutterAnimation.InitVideo -> drawable.reset()
-
+            ShutterAnimation.Init -> drawable.reset()
             else -> drawable.start()
         }
     }
@@ -1538,146 +1241,49 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         // Hide grid until preview is ready
         gridView.alpha = 0f
 
-        // If the current camera doesn't support the selected camera mode, give up
-        require(cameraConfiguration.camera.supportsCameraMode(cameraConfiguration.cameraMode)) {
-            "Selected camera mode (${
-                cameraConfiguration.cameraMode
-            }) not supported by camera ${cameraConfiguration.camera.cameraId}"
-        }
+        val videoQualityInfo = cameraConfiguration.videoQualityInfo
 
-        // Make sure the extension mode is supported
         require(
-            cameraConfiguration.camera.supportsExtensionMode(
-                cameraConfiguration.extensionMode
+            videoQualityInfo.supportedFrameRates.contains(
+                cameraConfiguration.videoFrameRate
             )
         ) {
-            "Selected extension mode (${
-                cameraConfiguration.extensionMode
-            }) not supported by camera ${cameraConfiguration.camera.cameraId}"
+            "Video frame rate not supported with the requested video quality"
         }
 
-        // Initialize the use case we want and set its properties
-        val cameraUseCases = when (cameraConfiguration) {
-            is CameraConfiguration.Photo -> {
-                require(
-                    cameraConfiguration.photoCaptureMode != ImageCapture.CAPTURE_MODE_ZERO_SHUTTER_LAG
-                            || cameraConfiguration.camera.supportsZsl
-                ) {
-                    "Requested ZSL capture mode when the camera doesn't support it"
-                }
-
-                require(
-                    cameraConfiguration.camera.supportedPhotoOutputFormats.contains(
-                        cameraConfiguration.photoOutputFormat
-                    )
-                ) {
-                    "Selected photo output format (${
-                        cameraConfiguration.photoOutputFormat
-                    } not supported by camera ${cameraConfiguration.camera.cameraId})"
-                }
-
-                viewModel.cameraController.imageCaptureMode = cameraConfiguration.photoCaptureMode
-
-                viewModel.cameraController.imageOutputFormat = when (
-                    cameraConfiguration.photoOutputFormat
-                ) {
-                    PhotoOutputFormat.JPEG -> ImageCapture.OUTPUT_FORMAT_JPEG
-                    PhotoOutputFormat.JPEG_ULTRA_HDR -> ImageCapture.OUTPUT_FORMAT_JPEG_ULTRA_HDR
-                    PhotoOutputFormat.RAW -> ImageCapture.OUTPUT_FORMAT_RAW
-                    PhotoOutputFormat.RAW_JPEG -> ImageCapture.OUTPUT_FORMAT_RAW_JPEG
-                }
-
-                viewModel.cameraController.imageCaptureResolutionSelector =
-                    ResolutionSelector.Builder()
-                        .setAspectRatioStrategy(
-                            AspectRatioStrategy(
-                                cameraConfiguration.photoAspectRatio,
-                                AspectRatioStrategy.FALLBACK_RULE_AUTO,
-                            )
-                        )
-                        .setAllowedResolutionMode(
-                            if (cameraConfiguration.enableHighResolution) {
-                                ResolutionSelector.PREFER_HIGHER_RESOLUTION_OVER_CAPTURE_RATE
-                            } else {
-                                ResolutionSelector.PREFER_CAPTURE_RATE_OVER_HIGHER_RESOLUTION
-                            }
-                        )
-                        .build()
-
-                CameraController.IMAGE_CAPTURE
-            }
-
-            is CameraConfiguration.Video -> {
-                // Check whether or not the video quality is supported
-                val videoQualityInfo = cameraConfiguration.camera.supportedVideoQualities[
-                    cameraConfiguration.videoQuality
-                ] ?: error("Video quality not supported by the camera")
-
-                require(
-                    videoQualityInfo.supportedFrameRates.contains(
-                        cameraConfiguration.videoFrameRate
-                    )
-                ) {
-                    "Video frame rate not supported with the requested video quality"
-                }
-
-                require(
-                    videoQualityInfo.supportedDynamicRanges.contains(
-                        cameraConfiguration.videoDynamicRange
-                    )
-                ) {
-                    "Video dynamic range not supported with the requested video quality"
-                }
-
-                // Set the quality
-                viewModel.cameraController.videoCaptureQualitySelector =
-                    QualitySelector.from(cameraConfiguration.videoQuality)
-
-                // Set the dynamic range
-                viewModel.cameraController.videoCaptureDynamicRange =
-                    cameraConfiguration.videoDynamicRange.dynamicRange
-
-                // Set video mirror mode
-                viewModel.cameraController.videoCaptureMirrorMode =
-                    when (cameraConfiguration.videoMirrorMode) {
-                        VideoMirrorMode.OFF -> MirrorMode.MIRROR_MODE_OFF
-                        VideoMirrorMode.ON -> MirrorMode.MIRROR_MODE_ON
-                        VideoMirrorMode.ON_FFC_ONLY -> when (
-                            cameraConfiguration.camera.cameraFacing
-                        ) {
-                            CameraFacing.FRONT -> MirrorMode.MIRROR_MODE_ON
-                            else -> MirrorMode.MIRROR_MODE_OFF
-                        }
-                    }
-
-                CameraController.VIDEO_CAPTURE
-            }
-
-            is CameraConfiguration.Qr -> {
-                viewModel.cameraController.setImageAnalysisAnalyzer(
-                    viewModel.cameraExecutor, viewModel.qrImageAnalyzer
-                )
-
-                CameraController.IMAGE_ANALYSIS
-            }
-        }
-
-        // Get the camera selector
-        val cameraSelector = viewModel.getExtensionEnabledCameraSelector(
-            cameraConfiguration.camera, cameraConfiguration.extensionMode
-        )
-
-        // Workaround: We cannot set flash mode to screen with a non front facing camera.
-        // VM will set the correct value later on
-        if (cameraConfiguration.camera.cameraFacing != CameraFacing.FRONT
-            && viewModel.cameraController.flashMode == FlashMode.SCREEN
+        require(
+            videoQualityInfo.supportedDynamicRanges.contains(
+                cameraConfiguration.videoDynamicRange
+            )
         ) {
-            viewModel.cameraController.flashMode = FlashMode.OFF
+            "Video dynamic range not supported with the requested video quality"
         }
+
+        // Set the quality
+        viewModel.cameraController.videoCaptureQualitySelector =
+            QualitySelector.from(cameraConfiguration.videoQuality)
+
+        // Set the dynamic range
+        viewModel.cameraController.videoCaptureDynamicRange =
+            cameraConfiguration.videoDynamicRange.dynamicRange
+
+        // Set video mirror mode
+        viewModel.cameraController.videoCaptureMirrorMode =
+            when (cameraConfiguration.videoMirrorMode) {
+                VideoMirrorMode.OFF -> MirrorMode.MIRROR_MODE_OFF
+                VideoMirrorMode.ON -> MirrorMode.MIRROR_MODE_ON
+                VideoMirrorMode.ON_FFC_ONLY -> when (
+                    cameraConfiguration.camera.cameraFacing
+                ) {
+                    CameraFacing.FRONT -> MirrorMode.MIRROR_MODE_ON
+                    else -> MirrorMode.MIRROR_MODE_OFF
+                }
+            }
 
         // Bind use cases to camera
-        viewModel.cameraController.cameraSelector = cameraSelector
-        viewModel.cameraController.setEnabledUseCases(cameraUseCases)
+        viewModel.cameraController.cameraSelector =
+            cameraConfiguration.camera.cameraSelector
+        viewModel.cameraController.setEnabledUseCases(CameraController.VIDEO_CAPTURE)
 
         // Bind camera controller to lifecycle
         viewModel.cameraController.bindToLifecycle(this)
@@ -1696,8 +1302,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         viewModel.setExposureCompensationLevel(0.5f)
     }
 
-    private fun isWotageiExposureActive() = viewModel.cameraMode.value == CameraMode.VIDEO
-            && viewModel.wotagei.exposure.value != null
+    private fun isWotageiExposureActive() = viewModel.wotagei.exposure.value != null
             && viewModel.lenses.value.first?.wotageiCapabilities?.supportsManualExposure == true
 
     /**
@@ -1713,23 +1318,12 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
         // Set Camera2 CaptureRequest options
         camera2CameraControl.setCaptureRequestOptions(CaptureRequestOptions.Builder()
-            .setFrameRate(
-                when (cameraConfiguration) {
-                    is CameraConfiguration.Video -> cameraConfiguration.videoFrameRate
-                    else -> null
-                }
-            )
+            .setFrameRate(cameraConfiguration.videoFrameRate)
             .setVideoStabilizationMode(
-                when (cameraConfiguration) {
-                    is CameraConfiguration.Video -> when (
-                        cameraConfiguration.enableVideoStabilization
-                    ) {
-                        true -> VideoStabilizationMode.getMode(cameraConfiguration.camera)
-                        false -> null
-                    }
-
-                    else -> null
-                } ?: VideoStabilizationMode.OFF
+                when (cameraConfiguration.enableVideoStabilization) {
+                    true -> VideoStabilizationMode.getMode(cameraConfiguration.camera)
+                    false -> VideoStabilizationMode.OFF
+                }
             )
             .setEdgeMode(camera2Options.edgeMode)
             .setNoiseReductionMode(camera2Options.noiseReductionMode)
@@ -1738,10 +1332,12 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
             .setDistortionCorrectionMode(camera2Options.distortionCorrectionMode)
             .setHotPixelMode(camera2Options.hotPixelMode)
             .setWotageiExposure(
-                when (cameraConfiguration) {
-                    is CameraConfiguration.Video -> viewModel.wotagei.exposure.value
-                    else -> null
-                },
+                viewModel.wotagei.exposure.value,
+                viewModel.wotagei.whiteBalance.value,
+                cameraConfiguration.camera.wotageiCapabilities,
+            )
+            .setWotageiFocus(
+                viewModel.wotagei.focusDistance.value,
                 cameraConfiguration.camera.wotageiCapabilities,
             )
             .build()
@@ -1752,47 +1348,17 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         runOnUiThread {
             val keyguardLocked = keyguardManager.isKeyguardLocked
 
-            galleryButtonIconImageView.setImageResource(
+            galleryButton.setImageResource(
                 when (keyguardLocked) {
                     true -> R.drawable.ic_lock
-                    false -> R.drawable.ic_image
+                    false -> R.drawable.ic_wotagei_gallery
                 }
             )
 
-            if (keyguardLocked && !fromCapture) {
-                return@runOnUiThread
-            }
-
-            galleryButtonUri = uri
-
             // When keyguard is unlocked, we want media from MediaStore, else we only trust the
             // ones coming from the capture
-            uri?.also {
-                galleryButtonPreviewImageView.load(uri) {
-                    decoderFactory(VideoFrameDecoder.Factory())
-                    crossfade(true)
-                    scale(Scale.FILL)
-                    size(75.px)
-                    error(R.drawable.ic_image)
-                    fallback(R.drawable.ic_image)
-                    listener(
-                        onCancel = {
-                            galleryButtonPreviewImageView.isVisible = false
-                            galleryButtonIconImageView.isVisible = true
-                        },
-                        onError = { _, _ ->
-                            galleryButtonPreviewImageView.isVisible = false
-                            galleryButtonIconImageView.isVisible = true
-                        },
-                        onSuccess = { _, _ ->
-                            galleryButtonPreviewImageView.isVisible = true
-                            galleryButtonIconImageView.isVisible = false
-                        }
-                    )
-                }
-            } ?: run {
-                galleryButtonIconImageView.isVisible = true
-                galleryButtonPreviewImageView.isVisible = false
+            if (!keyguardLocked || fromCapture) {
+                galleryButtonUri = uri
             }
         }
     }
@@ -1876,7 +1442,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                 // If the Uri is null, attempt to launch non secure-gallery
                 dismissKeyguardAndRun {
                     val intent = Intent(Intent.ACTION_VIEW).apply {
-                        type = "image/*"
+                        type = "video/*"
                     }
                     runCatching {
                         startActivity(intent)
@@ -1886,25 +1452,18 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         }
     }
 
-    private fun openCapturePreview(uri: Uri, mediaType: MediaType) {
+    private fun openCapturePreview(uri: Uri) {
         runOnUiThread {
-            capturePreviewLayout.updateSource(uri, mediaType)
-            capturePreviewLayout.isVisible = true
-        }
-    }
-
-    private fun openCapturePreview(photoInputStream: InputStream) {
-        runOnUiThread {
-            capturePreviewLayout.updateSource(photoInputStream)
+            capturePreviewLayout.updateSource(uri)
             capturePreviewLayout.isVisible = true
         }
     }
 
     /**
-     * When the user took a photo or a video and confirmed it, its URI gets sent back to the
+     * When the user took a video and confirmed it, its URI gets sent back to the
      * app that sent the intent and closes the camera.
      */
-    private fun sendIntentResultAndExit(input: Any) {
+    private fun sendIntentResultAndExit(uri: Uri) {
         // The user confirmed the choice
         var outputUri: Uri? = null
         if (intent.extras?.containsKey(MediaStore.EXTRA_OUTPUT) == true) {
@@ -1919,16 +1478,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         outputUri?.let {
             try {
                 contentResolver.openOutputStream(it, "wt").use { outputStream ->
-                    when (input) {
-                        is InputStream -> input.use {
-                            input.copyTo(outputStream!!)
-                        }
-
-                        is Uri -> contentResolver.openInputStream(input).use { inputStream ->
-                            inputStream!!.copyTo(outputStream!!)
-                        }
-
-                        else -> throw IllegalStateException("Input is not Uri or InputStream")
+                    contentResolver.openInputStream(uri).use { inputStream ->
+                        inputStream!!.copyTo(outputStream!!)
                     }
                 }
 
@@ -1938,27 +1489,10 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                 setResult(RESULT_CANCELED)
             }
         } ?: setResult(RESULT_OK, Intent().apply {
-            when (input) {
-                is InputStream -> {
-                    // No output URI provided, so return the photo inline as a downscaled Bitmap.
-                    action = "inline-data"
-                    val transform = ExifUtils.getTransform(input)
-                    val bitmap = input.use { BitmapFactory.decodeStream(input) }
-                    val scaledAndRotatedBitmap = bitmap.scale(
-                        SINGLE_CAPTURE_INLINE_MAX_SIDE_LEN_PIXELS
-                    ).transform(transform)
-                    putExtra("data", scaledAndRotatedBitmap)
-                }
-
-                is Uri -> {
-                    // We saved the media (video), so return the URI that we saved.
-                    data = input
-                    flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    putExtra(MediaStore.EXTRA_OUTPUT, input)
-                }
-
-                else -> throw IllegalStateException("Input is not Uri or InputStream")
-            }
+            // We saved the video, so return the URI that we saved.
+            data = uri
+            flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+            putExtra(MediaStore.EXTRA_OUTPUT, uri)
         })
 
         finish()
@@ -1982,7 +1516,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         val previousCameraState = viewModel.cameraState.value
         viewModel.cameraState.value = CameraState.COUNTDOWN
 
-        if (viewModel.cameraMode.value == CameraMode.VIDEO && !viewModel.inSingleCaptureMode.value) {
+        if (!viewModel.inSingleCaptureMode.value) {
             viewModel.wotagei.onCountdownStarted()
         }
 
@@ -2042,8 +1576,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
     private fun getHardwareKeyAction(hardwareKey: HardwareKey): GestureAction {
         val gestureAction = viewModel.getHardwareKeyAction(hardwareKey)
 
-        val isTakeWithTrack = viewModel.cameraMode.value == CameraMode.VIDEO
-                && viewModel.cameraState.value != CameraState.IDLE
+        val isTakeWithTrack = viewModel.cameraState.value != CameraState.IDLE
                 && viewModel.wotagei.audioMode.value == WotageiAudioMode.TRACK
                 && !viewModel.inSingleCaptureMode.value
 
@@ -2076,10 +1609,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
         when (gestureAction) {
             GestureAction.SHUTTER -> {
-                if (viewModel.cameraMode.value == CameraMode.VIDEO
-                    && viewModel.isShutterButtonEnabled.value
-                    && event?.repeatCount == 0
-                ) {
+                if (viewModel.isShutterButtonEnabled.value && event?.repeatCount == 0) {
                     shutterButton.performClick()
                 }
                 true
@@ -2094,7 +1624,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
             }
 
             GestureAction.MIC_MUTE -> {
-                if (viewModel.cameraMode.value == CameraMode.VIDEO && micButton.isEnabled &&
+                if (micButton.isEnabled &&
                     viewModel.wotagei.audioMode.value != WotageiAudioMode.TRACK &&
                     event?.repeatCount == 0
                 ) {
@@ -2145,12 +1675,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
         when (gestureAction) {
             GestureAction.SHUTTER -> {
-                // Videos are handled on key down, doing it again here would undo it
-                if (viewModel.cameraMode.value == CameraMode.PHOTO
-                    && viewModel.isShutterButtonEnabled.value
-                ) {
-                    shutterButton.performClick()
-                }
+                // Handled on key down, doing it again here would undo it
                 true
             }
 
@@ -2191,15 +1716,6 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         private const val MSG_HIDE_ZOOM_SLIDER = 0
         private const val MSG_HIDE_FOCUS_RING = 1
         private const val MSG_HIDE_EXPOSURE_SLIDER = 2
-        private const val MSG_ON_PINCH_TO_ZOOM = 3
-
-        // We need to return something small enough so as not to overwhelm Binder. 1MB is the
-        // per-process limit across all transactions. Camera2 sets a max pixel count of 51200.
-        // We set a max side length of 256, for a max pixel count of 65536. Even at 4 bytes per
-        // pixel, this is only 256K, well within the limits. (Note: It's not clear if any modern
-        // app expects a photo to be returned inline, rather than providing an output URI.)
-        // https://developer.android.com/guide/components/activities/parcelables-and-bundles#sdbp
-        private const val SINGLE_CAPTURE_INLINE_MAX_SIDE_LEN_PIXELS = 256
 
         private val EXPOSURE_LEVEL_FORMATTER = DecimalFormat("+#;-#")
     }

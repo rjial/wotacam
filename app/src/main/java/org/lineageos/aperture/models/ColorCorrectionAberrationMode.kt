@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.models
@@ -11,14 +13,6 @@ enum class ColorCorrectionAberrationMode {
     HIGH_QUALITY;
 
     companion object {
-        /**
-         * We don't want to slow down ZSL, when it's enabled allow
-         * only default (the HAL will decide what to do) and OFF (zero latency).
-         */
-        val ALLOWED_MODES_ON_ZSL = setOf(
-            OFF,
-        )
-
         /**
          * We don't want to drop frames, when it's enabled allow
          * only default (the HAL will decide what to do), OFF (zero latency),

@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.models
@@ -28,21 +30,7 @@ sealed interface IslandItem : UniqueItem<IslandItem> {
     ) : IslandItem
 
     /**
-     * JPEG Ultra HDR is currently being used. Only shown in photo camera mode.
-     */
-    data object PhotoJpegUltraHdr : IslandItem
-
-    /**
-     * RAW is currently being used. Only shown in photo camera mode.
-     *
-     * @param withJpeg Whether a JPEG image will also be stored on capture
-     */
-    data class PhotoRawEnabled(
-        val withJpeg: Boolean,
-    ) : IslandItem
-
-    /**
-     * The video mic is muted. Only shown in video camera mode.
+     * The video mic is muted.
      */
     data object VideoMicMuted : IslandItem
 

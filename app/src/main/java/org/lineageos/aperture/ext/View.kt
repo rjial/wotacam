@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.ext
@@ -19,13 +21,13 @@ internal fun View.setPadding(value: Int) {
 
 internal fun View.slide() {
     if (isVisible) {
-        slideDown()
+        slideOut()
     } else {
-        slideUp()
+        slideIn()
     }
 }
 
-internal fun View.slideUp() {
+internal fun View.slideIn() {
     if (isVisible) {
         return
     }
@@ -34,7 +36,7 @@ internal fun View.slideUp() {
 
     measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
     startAnimation(AnimationSet(true).apply {
-        addAnimation(TranslateAnimation(0f, 0f, measuredHeight.toFloat(), 0f).apply {
+        addAnimation(TranslateAnimation(0f, 0f, -measuredHeight.toFloat(), 0f).apply {
             duration = 250
         })
         addAnimation(AlphaAnimation(0.0f, 1.0f).apply {
@@ -43,7 +45,7 @@ internal fun View.slideUp() {
     })
 }
 
-internal fun View.slideDown() {
+internal fun View.slideOut() {
     if (!isVisible) {
         return
     }
@@ -51,7 +53,7 @@ internal fun View.slideDown() {
     isVisible = false
 
     startAnimation(AnimationSet(true).apply {
-        addAnimation(TranslateAnimation(0f, 0f, 0f, height.toFloat()).apply {
+        addAnimation(TranslateAnimation(0f, 0f, 0f, -height.toFloat()).apply {
             duration = 200
         })
         addAnimation(AlphaAnimation(1.0f, 0.0f).apply {

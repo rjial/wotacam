@@ -2,6 +2,8 @@
 <!--
      SPDX-FileCopyrightText: The LineageOS Project
      SPDX-License-Identifier: Apache-2.0
+
+     Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Cameră</string>
@@ -11,8 +13,6 @@
     <string name="flash_button_description">Mod bliț</string>
     <string name="flip_camera_button_description">Comutați camera foto</string>
     <string name="gallery_button_description">Galerie</string>
-    <string name="google_lens_button_description">Deschide Google Lens</string>
-    <string name="image_view_description">Previzualizare imagine</string>
     <string name="pro_button_description">Setări Pro</string>
     <string name="shutter_button_description">Obturator</string>
     <string name="video_recording_state_button_description">Întrerupere/reluare înregistrare video</string>
@@ -21,10 +21,6 @@
     <string name="timer_10">CRONOMETRU 10s</string>
     <string name="video_framerate_auto">FPS AUTO</string>
     <string name="video_framerate_value"><xliff:g example="60" id="fps">%d</xliff:g> FPS</string>
-    <string name="effect_none">NICIUNUL</string>
-    <string name="effect_night">NOAPTE</string>
-    <string name="effect_face_retouch">RETUȘARE FACIALĂ</string>
-    <string name="effect_auto">AUTO</string>
     <string name="grid_off">GRILĂ DEZACTIVATĂ</string>
     <string name="grid_on_3">GRILĂ 3x3</string>
     <string name="grid_on_4">GRILĂ 4x4</string>
@@ -34,42 +30,8 @@
     <string name="settings">SETĂRI</string>
     <string name="app_permissions_toast">Permisiuni care nu sunt acordate de utilizator.</string>
     <string name="camcorder_unsupported_toast">Nicio cameră nu suportă înregistrarea video.</string>
-    <string name="qr_copy_description">Copiați în clipboard</string>
-    <string name="qr_icon_description">Iconiță</string>
-    <string name="qr_share_description">Distribuiți</string>
-    <string name="qr_share_with_action">Partajează cu</string>
-    <string name="qr_no_app_available_for_action">Nicio aplicație disponibilă pentru a gestiona această acțiune</string>
-    <string name="qr_address_title">Adăugați un contact</string>
-    <string name="qr_address_content_description">Adăugați un contact</string>
-    <string name="qr_calendar_title">Adaugă eveniment la calendar</string>
-    <string name="qr_calendar_content_description">Adăugați acest eveniment în calendar</string>
-    <string name="qr_dpp_description">Configurați acest dispozitiv</string>
-    <string name="qr_email_title">Trimiteți un email nou</string>
-    <string name="qr_email_content_description">Compuneți un nou email la emailurile specificate</string>
-    <string name="qr_fido_title">Folosește cheia de acces</string>
-    <string name="qr_fido_content_description">Gestionați acest cod QR FIDO</string>
-    <string name="qr_geo_title">Deschide această locație</string>
-    <string name="qr_geo_content_description">Deschide această locație</string>
-    <string name="qr_isbn_title">Caută acest ISBN</string>
-    <string name="qr_isbn_content_description">Caută acest ISBN pe isbnsearch.org</string>
-    <string name="qr_product_title">Caută produs</string>
-    <string name="qr_product_content_description">Cauta codul de bare al ID-ului produsului</string>
-    <string name="qr_sms_title">Trimite un SMS nou</string>
-    <string name="qr_sms_content_description">Trimite un SMS nou destinatarilor specificați</string>
-    <string name="qr_tel_title">Sună la numărul de telefon</string>
-    <string name="qr_tel_content_description">Apelaţi numărul de telefon</string>
-    <string name="qr_text">Text</string>
-    <string name="qr_upi_title">Alegeți aplicația pentru plată</string>
-    <string name="qr_upi_content_description">Deschide acest link UPI cu aplicația corespunzătoare dacă este suportată</string>
-    <string name="qr_uri_title">Deschide URL</string>
-    <string name="qr_uri_content_description">Deschide această adresă URL cu aplicația corespunzătoare dacă este acceptată</string>
-    <string name="qr_vin_title">Caută VIN</string>
-    <string name="qr_vin_content_description">Caută acest număr de identificare al vehiculului (VIN)</string>
-    <string name="qr_wifi_title">Conectați-vă la această rețea Wi-Fi</string>
-    <string name="qr_wifi_content_description">Adăugați această rețea Wi-Fi la lista de rețele cunoscute și conectați dispozitivul la ea</string>
     <string name="title_activity_settings">Setări</string>
     <string name="general_header">General</string>
-    <string name="photos_header">Fotografii</string>
     <string name="video_header">Video</string>
     <string name="advanced_header">Avansat</string>
     <string name="bright_screen_title">Ecran luminos</string>
@@ -94,24 +56,10 @@
     <string name="zoom_buttons_action_title">Acțiune butoane zoom</string>
     <string name="zoom_buttons_invert_title">Inversează butoanele de zoom</string>
     <string name="zoom_buttons_invert_summary">Inversează comportamentul zoom in și zoom out</string>
-    <string name="photo_capture_mode_title">Modul de captură</string>
-    <string name="photo_capture_mode_maximize_quality">Maximizare calitate</string>
-    <string name="photo_capture_mode_minimize_latency">Minimizare latență</string>
-    <string name="enable_zsl_title">Activează ZSL când este disponibil</string>
-    <string name="enable_zsl_summary">Utilizează modul Zero-Shutter Lag atunci când camera îl suportă. În acest mod efectele fotografiei sunt dezactivate. Rețineți că acest mod este în prezent experimental</string>
-    <string name="use_photo_jpeg_ultra_hdr_title">Salvează imaginile ca JPEG Ultra HDR</string>
-    <string name="use_photo_jpeg_ultra_hdr_summary">Salvați imaginile ca JPEG Ultra HDR atunci când sunt disponibile pentru a îmbunătăți imaginile HDR</string>
-    <string name="enable_raw_image_capture_title">Activează captura RAW a imaginii</string>
-    <string name="enable_raw_image_capture_summary">Activează captarea imaginii RAW. Imaginile nu pot fi stocate ca JPEG Ultra HDR când captura RAW este activată</string>
-    <string name="disable_jpeg_with_raw_title">Dezactivează JPEG cu RAW</string>
-    <string name="disable_jpeg_with_raw_summary">Dezactivează JPEG când captura imaginilor RAW este activată</string>
-    <string name="photo_ffc_mirror_title">Oglindire camera frontală</string>
-    <string name="photo_ffc_mirror_summary">Salvează fotografiile camerei frontale așa cum apar ele în previzualizare</string>
     <string name="video_stabilization_title">Activează stabilizarea video</string>
     <string name="video_stabilization_summary">Atunci când este disponibilă, activează stabilizarea video pentru a reduce vibrațiile camerei în timpul înregistrării</string>
     <string name="video_mirror_mode_title">Activare oglindire video</string>
     <string name="processing_title">Procesare</string>
-    <string name="processing_info">În modul fotografie, atunci când modul ZSL este utilizat, vor fi luate în considerare doar valorile implicite şi off. Pentru modul video, vor fi luate în considerare numai valorile implicite, off și rapid.</string>
     <string name="edge_mode_title">Sharpening</string>
     <string name="edge_mode_summary">Îmbunătăţirea marginilor îmbunătăţeşte claritatea şi detaliile imaginii capturate.</string>
     <string name="edge_mode_default">Implicit</string>
@@ -149,10 +97,7 @@
     <string name="hot_pixel_mode_off">Dezactivat</string>
     <string name="hot_pixel_mode_fast">Rapid</string>
     <string name="hot_pixel_mode_high_quality">Calitate înaltă</string>
-    <string name="shortcut_selfie">Faceți un selfie</string>
     <string name="shortcut_video">Faceți un videoclip</string>
-    <string name="shortcut_qr">Scanează un cod de bare</string>
-    <string name="location_permission_dialog_title">Adaugă locația fotografiilor și a videoclipurilor</string>
     <string name="location_permission_dialog_description">Mapează amintirile incluzând metadata locației în fiecare captură.</string>
     <string name="location_permission_dialog_later">Mai târziu</string>
     <string name="location_permission_dialog_turn_on">Activare</string>
@@ -177,10 +122,6 @@
     <string name="thermal_status_critical">Throttling termic critic, aplicația ar putea fi închisă în curând.</string>
     <string name="thermal_status_emergency">Throttling termic de urgenţă, aplicaţia se va închide acum.</string>
     <string name="thermal_status_shutdown">Throttling termic de oprire, dispozitivul se va închide.</string>
-    <string name="force_torch_help">În modul fotografie, puteți apăsa lung butonul flash pentru a comuta în modul lanternă.</string>
-    <string name="camera_mode_photo">Foto</string>
-    <string name="camera_mode_video">Video</string>
-    <string name="camera_mode_qr">Scanare</string>
     <string name="video_mirror_mode_off">Oprit</string>
     <string name="video_mirror_mode_on">Pornit</string>
     <string name="video_mirror_mode_on_ffc_only">Doar camera frontală</string>

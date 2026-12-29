@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 pluginManagement {
@@ -29,4 +31,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "Aperture"
 include(":app")
-include(":lens_launcher")

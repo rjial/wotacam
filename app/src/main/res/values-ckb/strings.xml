@@ -2,6 +2,8 @@
 <!--
      SPDX-FileCopyrightText: The LineageOS Project
      SPDX-License-Identifier: Apache-2.0
+
+     Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">کامێرا</string>
@@ -11,8 +13,6 @@
     <string name="flash_button_description">دۆخی فلاش</string>
     <string name="flip_camera_button_description">گۆڕینی لای کامێرا</string>
     <string name="gallery_button_description">پێشانگا</string>
-    <string name="google_lens_button_description">کردنەوەی Google Lens</string>
-    <string name="image_view_description">پێشبینینی وێنە</string>
     <string name="pro_button_description">ڕێکخستنی پێشکەوتوو (Pro)</string>
     <string name="shutter_button_description">وێنەگرتن (Shutter)</string>
     <string name="video_recording_state_button_description">وەستانی کاتی/دەستپێکردنەوەی تۆمارکردنی ڤیدیۆ</string>
@@ -21,10 +21,6 @@
     <string name="timer_10">کاتپێو 10 چرکە</string>
     <string name="video_framerate_auto">فڕەیمی خۆکار (AUTO FPS)</string>
     <string name="video_framerate_value"><xliff:g example="60" id="fps">%d</xliff:g> FPS</string>
-    <string name="effect_none">بێ کاریگەری</string>
-    <string name="effect_night">دۆخی شەو</string>
-    <string name="effect_face_retouch">جوانکاریی دەموچاو</string>
-    <string name="effect_auto">خۆکار</string>
     <string name="grid_off">هێڵی هاوکار ناچالاکە</string>
     <string name="grid_on_3">هێڵی 3x3</string>
     <string name="grid_on_4">هێڵی 4x4</string>
@@ -34,42 +30,8 @@
     <string name="settings">ڕێکخستنەکان</string>
     <string name="app_permissions_toast">ڕێپێدانەکان لەلایەن بەکارهێنەرەوە نەدراون.</string>
     <string name="camcorder_unsupported_toast">هیچ کامێرایەک پاڵپشتیی تۆمارکردنی ڤیدیۆ ناکات.</string>
-    <string name="qr_copy_description">کۆپیکردن بۆ حافیزە</string>
-    <string name="qr_icon_description">وێنۆچکە</string>
-    <string name="qr_share_description">هاوبەشکردن</string>
-    <string name="qr_share_with_action">بڵاوکردنەوە لەگەڵ</string>
-    <string name="qr_no_app_available_for_action">هیچ بەرنامەیەک نییە بۆ ئەنجامدانی ئەم کارە</string>
-    <string name="qr_address_title">زیادکردنی ناو (Contact)</string>
-    <string name="qr_address_content_description">زیادکردنی ناو بۆ لیستی پەیوەندییەکان</string>
-    <string name="qr_calendar_title">زیادکردنی چالاکی بۆ ڕۆژژمێر</string>
-    <string name="qr_calendar_content_description">ئەم چالاکییە بۆ ڕۆژژمێر زیاد بکە</string>
-    <string name="qr_dpp_description">ڕێکخستنی ئەم ئامێرە</string>
-    <string name="qr_email_title">ناردنی پۆستێکی ئەلیکترۆنیی نوێ</string>
-    <string name="qr_email_content_description">نووسینی پۆستێکی ئەلیکترۆنیی نوێ بۆ ناونیشانە دیاریکراوەکان</string>
-    <string name="qr_fido_title">بەکارهێنانی Passkey</string>
-    <string name="qr_fido_content_description">چارەسەرکردنی کۆدی FIDO QR</string>
-    <string name="qr_geo_title">کردنەوەی ئەم شوێنە</string>
-    <string name="qr_geo_content_description">کردنەوەی ئەم ناونیشانە جوگرافییە</string>
-    <string name="qr_isbn_title">گەڕان بەدوای ISBN</string>
-    <string name="qr_isbn_content_description">گەڕان بەدوای ئەم ژمارەی ISBN لە isbnsearch.org</string>
-    <string name="qr_product_title">گەڕان بەدوای کاڵا</string>
-    <string name="qr_product_content_description">گەڕان بەدوای بارکۆدی ناسنامەی ئەم کاڵایە</string>
-    <string name="qr_sms_title">ناردنی نامەی SMS</string>
-    <string name="qr_sms_content_description">ناردنی نامەیەکی نوێ بۆ ژمارە دیاریکراوەکان</string>
-    <string name="qr_tel_title">پەیوەندیی تەلەفۆنی</string>
-    <string name="qr_tel_content_description">پەیوەندیکردن بەم ژمارە تەلەفۆنەوە</string>
-    <string name="qr_text">دەق</string>
-    <string name="qr_upi_title">بەرنامەیەک هەڵبژێرە بۆ پارەدان</string>
-    <string name="qr_upi_content_description">کردنەوەی بەستەری UPI بە بەرنامەیەکی گونجاو</string>
-    <string name="qr_uri_title">کردنەوەی بەستەر (URL)</string>
-    <string name="qr_uri_content_description">کردنەوەی ئەم بەستەرە بە بەرنامەیەکی گونجاو</string>
-    <string name="qr_vin_title">گەڕان بەدوای VIN</string>
-    <string name="qr_vin_content_description">گەڕان بەدوای ناسنامەی ئەم ئۆتۆمبێلە (VIN)</string>
-    <string name="qr_wifi_title">بەستنەوە بەم تۆڕی Wi-Fiیە</string>
-    <string name="qr_wifi_content_description">زیادکردنی ئەم تۆڕە بۆ لیستی تۆڕە ناسراوەکان و پەیوەستبوونی ئامێرەکە پێیەوە</string>
     <string name="title_activity_settings">ڕێکخستنەکان</string>
     <string name="general_header">گشتی</string>
-    <string name="photos_header">وێنەکان</string>
     <string name="video_header">ڤیدیۆ</string>
     <string name="advanced_header">پێشکەوتوو</string>
     <string name="bright_screen_title">ڕووناککردنی ڕوونما</string>
@@ -94,24 +56,10 @@
     <string name="zoom_buttons_action_title">کرداری دوگمەکانی زووم</string>
     <string name="zoom_buttons_invert_title">پێچەوانەکردنەوەی دوگمەکانی زووم</string>
     <string name="zoom_buttons_invert_summary">پێچەوانەکردنەوەی کاری زوومکردن (نزیک و دوور)</string>
-    <string name="photo_capture_mode_title">دۆخی وێنەگرتن</string>
-    <string name="photo_capture_mode_maximize_quality">بەرزترین کوالێتی</string>
-    <string name="photo_capture_mode_minimize_latency">کەمترین دواکەوتن</string>
-    <string name="enable_zsl_title">چالاککردنی ZSL</string>
-    <string name="enable_zsl_summary">بەکارهێنانی دۆخی Zero-Shutter Lag کاتێک کامێراکە پاڵپشتیی بکات. لەم دۆخەدا کاریگەرییەکانی وێنە ناچالاک دەبن.</string>
-    <string name="use_photo_jpeg_ultra_hdr_title">پاشەکەوتکردنی وێنەکان وەک JPEG Ultra HDR</string>
-    <string name="use_photo_jpeg_ultra_hdr_summary">پاشەکەوتکردنی وێنەکان وەک JPEG Ultra HDR کاتێک بەردەست بێت بۆ باشترکردنی وێنەی HDR</string>
-    <string name="enable_raw_image_capture_title">چالاککردنی گرتنی وێنەی RAW</string>
-    <string name="enable_raw_image_capture_summary">چالاککردنی گرتنی وێنەی RAW. وێنەکان ناتوانرێن وەک JPEG Ultra HDR پاشەکەوت بکرێن کاتێک RAW چالاکە</string>
-    <string name="disable_jpeg_with_raw_title">ناچالاککردنی JPEG لەگەڵ RAW</string>
-    <string name="disable_jpeg_with_raw_summary">ناچالاککردنی وێنەی JPEG کاتێک گرتنی وێنەی RAW چالاکە</string>
-    <string name="photo_ffc_mirror_title">ئاوێنەکردنی کامێرای پێشەوە</string>
-    <string name="photo_ffc_mirror_summary">وێنەکانی کامێرای پێشەوە وەک ئەوەی لە پێشبینینەکەدا دەبینرێن پاشەکەوت دەکرێن</string>
     <string name="video_stabilization_title">چالاککردنی جێگیرکەری ڤیدیۆ</string>
     <string name="video_stabilization_summary">چالاککردنی جێگیرکەری ڤیدیۆ بۆ کەمکردنەوەی لرزینی کامێرا لەکاتی تۆمارکردندا</string>
     <string name="video_mirror_mode_title">چالاککردنی ئاوێنەکردنی ڤیدیۆ</string>
     <string name="processing_title">چارەسەرکردنی وێنە (Processing)</string>
-    <string name="processing_info">لەکاتی بەکارهێنانی ZSL، تەنها بەهاکانی بنەڕەتی و ناچالاک کار دەکەن. بۆ ڤیدیۆش تەنها بنەڕەتی، ناچالاک و خێرا کار دەکەن.</string>
     <string name="edge_mode_title">تیژکردنەوە</string>
     <string name="edge_mode_summary">باشترکردنی تیژی و وردەکارییەکانی لێوار لە وێنەدا.</string>
     <string name="edge_mode_default">بنەڕەتی</string>
@@ -149,10 +97,7 @@
     <string name="hot_pixel_mode_off">ناچالاک</string>
     <string name="hot_pixel_mode_fast">خێرا</string>
     <string name="hot_pixel_mode_high_quality">کوالێتیی بەرز</string>
-    <string name="shortcut_selfie">گرتنی سێڵفی</string>
     <string name="shortcut_video">گرتنی ڤیدیۆ</string>
-    <string name="shortcut_qr">پشکنینی بارکۆد</string>
-    <string name="location_permission_dialog_title">زیادکردنی شوێنی وێنە و ڤیدیۆکان</string>
     <string name="location_permission_dialog_description">یادگارییەکانت لەسەر نەخشە دیاری بکە بە زیادکردنی زانیاریی شوێن بۆ هەر وێنەیەک.</string>
     <string name="location_permission_dialog_later">دواتر</string>
     <string name="location_permission_dialog_turn_on">چالاککردن</string>
@@ -177,11 +122,6 @@
     <string name="thermal_status_critical">پلەی گەرمی مەترسیدارە، ڕەنگە بەرنامەکە بەم زووانە دابخرێت.</string>
     <string name="thermal_status_emergency">باری نائاسایی گەرمی، بەرنامەکە ئێستا دادەخرێت.</string>
     <string name="thermal_status_shutdown">کوژانەوە بەهۆی گەرمی، ئامێرەکە دەکوژێتەوە.</string>
-    <string name="force_torch_help">لە دۆخی وێنەگرتندا، دەتوانیت بۆ ماوەیەکی درێژ دەست لەسەر دوگمەی فلاش دابگریت بۆ ئەوەی بچیتە سەر دۆخی چرا.
-</string>
-    <string name="camera_mode_photo">وێنە</string>
-    <string name="camera_mode_video">ڤیدیۆ</string>
-    <string name="camera_mode_qr">پشکنین</string>
     <string name="video_mirror_mode_off">ناچالاک</string>
     <string name="video_mirror_mode_on">چالاک</string>
     <string name="video_mirror_mode_on_ffc_only">تەنها کامێرای پێشەوە</string>

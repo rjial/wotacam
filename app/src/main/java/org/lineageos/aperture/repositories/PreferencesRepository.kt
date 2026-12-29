@@ -8,9 +8,6 @@
 package org.lineageos.aperture.repositories
 
 import android.content.Context
-import androidx.camera.core.AspectRatio
-import androidx.camera.core.ImageCapture
-import androidx.camera.extensions.ExtensionMode
 import androidx.camera.video.Quality
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
@@ -22,7 +19,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.shareIn
 import org.lineageos.aperture.ext.preferenceFlow
 import org.lineageos.aperture.models.CameraFacing
-import org.lineageos.aperture.models.CameraMode
 import org.lineageos.aperture.models.ColorCorrectionAberrationMode
 import org.lineageos.aperture.models.DistortionCorrectionMode
 import org.lineageos.aperture.models.EdgeMode
@@ -40,9 +36,10 @@ import org.lineageos.aperture.models.ShadingMode
 import org.lineageos.aperture.models.TimerMode
 import org.lineageos.aperture.models.VideoDynamicRange
 import org.lineageos.aperture.models.VideoMirrorMode
-import org.lineageos.aperture.wotagei.WotageiGrid
 import org.lineageos.aperture.wotagei.WotageiIso
+import org.lineageos.aperture.wotagei.WotageiPlayers
 import org.lineageos.aperture.wotagei.WotageiShutterSpeed
+import org.lineageos.aperture.wotagei.WotageiTool
 
 /**
  * User preferences repository.
@@ -86,21 +83,6 @@ class PreferencesRepository(
     ).asPreferenceHolder()
 
     /**
-     * The last [CameraMode] used.
-     */
-    val lastCameraMode = enumPreference(
-        key = "last_camera_mode",
-        defaultValue = CameraMode.VIDEO,
-        enumMapper = {
-            when (it) {
-                CameraMode.PHOTO -> "photo"
-                CameraMode.VIDEO -> "video"
-                CameraMode.QR -> "qr"
-            }
-        },
-    ).asPreferenceHolder()
-
-    /**
      * The last [GridMode] used.
      */
     val lastGridMode = enumPreference(
@@ -110,12 +92,9 @@ class PreferencesRepository(
             when (it) {
                 GridMode.OFF -> "off"
                 GridMode.ON_3 -> "on_3"
-                GridMode.DUO -> "duo"
-                GridMode.TRIO -> "trio"
-                GridMode.GROUP -> "group"
-                GridMode.CUSTOM_LANES -> "custom_lanes"
                 GridMode.ON_4 -> "on_4"
                 GridMode.ON_GOLDEN_RATIO -> "on_goldenratio"
+                GridMode.ON_DIAGONAL -> "on_diagonal"
             }
         },
     ).asPreferenceHolder()
@@ -129,75 +108,6 @@ class PreferencesRepository(
     ).asPreferenceHolder()
 
     /**
-     * Desired [ImageCapture.CaptureMode] for photos.
-     */
-    val photoCaptureMode = enumPreference(
-        key = "photo_capture_mode",
-        defaultValue = ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY,
-        enumToPreferenceValue = mapOf(
-            ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY to "maximize_quality",
-            ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY to "minimize_latency",
-        ),
-    ).asPreferenceHolder()
-
-    /**
-     * Whether zero shutter lag should be used when available.
-     */
-    val enableZsl = primitivePreference(
-        key = "enable_zsl",
-        defaultValue = false,
-    ).asPreferenceHolder()
-
-    /**
-     * Whether JPEG Ultra HDR should be used to store images if available.
-     */
-    val usePhotoJpegUltraHdr = primitivePreference(
-        key = "use_photo_jpeg_ultra_hdr",
-        defaultValue = true,
-    ).asPreferenceHolder()
-
-    /**
-     * Enable RAW image capture.
-     */
-    val enableRawImageCapture = primitivePreference(
-        key = "enable_raw_image_capture",
-        defaultValue = false,
-    ).asPreferenceHolder()
-
-    /**
-     * Whether storing JPEG should be disabled when using RAW.
-     */
-    val disableJpegWithRaw = primitivePreference(
-        key = "disable_jpeg_with_raw",
-        defaultValue = false,
-    ).asPreferenceHolder()
-
-    /**
-     * Toggle left-right mirroring of the front facing camera images.
-     */
-    val photoFfcMirror = primitivePreference(
-        key = "photo_ffc_mirror",
-        defaultValue = true,
-    ).asPreferenceHolder()
-
-    /**
-     * Desired [FlashMode] for photos.
-     */
-    val photoFlashMode = enumPreference(
-        key = "photo_flash_mode",
-        defaultValue = FlashMode.AUTO,
-        enumMapper = {
-            when (it) {
-                FlashMode.OFF -> "off"
-                FlashMode.AUTO -> "auto"
-                FlashMode.ON -> "on"
-                FlashMode.TORCH -> "torch"
-                FlashMode.SCREEN -> "screen"
-            }
-        },
-    ).asPreferenceHolder()
-
-    /**
      * Desired [FlashMode] for videos.
      */
     val videoFlashMode = enumPreference(
@@ -206,28 +116,9 @@ class PreferencesRepository(
         enumMapper = {
             when (it) {
                 FlashMode.OFF -> "off"
-                FlashMode.AUTO -> "auto"
-                FlashMode.ON -> "on"
                 FlashMode.TORCH -> "torch"
-                FlashMode.SCREEN -> "screen"
             }
         },
-    ).asPreferenceHolder()
-
-    /**
-     * Desired [ExtensionMode] for photos.
-     */
-    val photoEffect = enumPreference(
-        key = "photo_effect",
-        defaultValue = ExtensionMode.NONE,
-        enumToPreferenceValue = mapOf(
-            ExtensionMode.NONE to "none",
-            ExtensionMode.BOKEH to "bokeh",
-            ExtensionMode.HDR to "hdr",
-            ExtensionMode.NIGHT to "night",
-            ExtensionMode.FACE_RETOUCH to "face_retouch",
-            ExtensionMode.AUTO to "auto",
-        ),
     ).asPreferenceHolder()
 
     /**
@@ -261,18 +152,6 @@ class PreferencesRepository(
         key = "timer_mode",
         defaultValue = TimerMode.OFF,
         enumMapper = { it.seconds },
-    ).asPreferenceHolder()
-
-    /**
-     * Desired [AspectRatio] for photos.
-     */
-    val photoAspectRatio = enumPreference<Int, String>(
-        key = "aspect_ratio",
-        defaultValue = AspectRatio.RATIO_4_3,
-        enumToPreferenceValue = mapOf(
-            AspectRatio.RATIO_4_3 to "4_3",
-            AspectRatio.RATIO_16_9 to "16_9",
-        ),
     ).asPreferenceHolder()
 
     /**
@@ -415,14 +294,6 @@ class PreferencesRepository(
     ).asPreferenceHolder()
 
     /**
-     * Whether force torch help dialog has been shown.
-     */
-    val forceTorchHelpShown = primitivePreference(
-        key = "force_torch_help_shown",
-        defaultValue = false,
-    ).asPreferenceHolder()
-
-    /**
      * Desired [VideoDynamicRange] for videos.
      */
     val videoDynamicRange = enumPreference(
@@ -494,11 +365,52 @@ class PreferencesRepository(
     ).asPreferenceHolder()
 
     /**
-     * The number of lanes of [GridMode.CUSTOM_LANES].
+     * The color temperature used by the wotagei mode, null for the default.
      */
-    val wotageiGridLanes = primitivePreference(
-        key = "wotagei_grid_lanes",
-        defaultValue = WotageiGrid.DEFAULT_CUSTOM_LANES,
+    val wotageiWhiteBalance = primitivePreference<Int?>(
+        key = "wotagei_white_balance",
+        defaultValue = null,
+    ).asPreferenceHolder()
+
+    /**
+     * The [WotageiTool] with its slider on the viewfinder, null if none.
+     */
+    val wotageiTool = enumPreference(
+        key = "wotagei_tool",
+        defaultValue = null,
+        enumMapper = { it: WotageiTool? ->
+            when (it) {
+                null -> "none"
+                WotageiTool.EXPOSURE -> "exposure"
+                WotageiTool.COLOR -> "color"
+                WotageiTool.FOCUS -> "focus"
+                WotageiTool.PLAYERS -> "players"
+            }
+        },
+    ).asPreferenceHolder()
+
+    /**
+     * Whether the grid is shown.
+     */
+    val wotageiGridVisible = primitivePreference(
+        key = "wotagei_grid_visible",
+        defaultValue = false,
+    ).asPreferenceHolder()
+
+    /**
+     * The number of player lines.
+     */
+    val wotageiPlayerCount = primitivePreference(
+        key = "wotagei_player_count",
+        defaultValue = WotageiPlayers.DEFAULT_COUNT,
+    ).asPreferenceHolder()
+
+    /**
+     * How much of the frame the players take up, from 0 to 1.
+     */
+    val wotageiPlayerSpacing = primitivePreference(
+        key = "wotagei_player_spacing",
+        defaultValue = 0.5f,
     ).asPreferenceHolder()
 
     /**

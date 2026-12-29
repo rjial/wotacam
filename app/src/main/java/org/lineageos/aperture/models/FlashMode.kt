@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.models
@@ -12,23 +14,7 @@ enum class FlashMode {
     OFF,
 
     /**
-     * Flash will be fired automatically when required
-     */
-    AUTO,
-
-    /**
-     * Flash will always be fired during snapshot.
-     */
-    ON,
-
-    /**
-     * Constant emission of light during preview, auto-focus and snapshot.
+     * Constant emission of light during preview and recording.
      */
     TORCH,
-
-    /**
-     * Display screen brightness will be used as alternative to flash when taking a picture with
-     * front camera.
-     */
-    SCREEN,
 }

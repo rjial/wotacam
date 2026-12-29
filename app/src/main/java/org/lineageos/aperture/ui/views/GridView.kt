@@ -16,9 +16,9 @@ import android.view.TextureView
 import android.view.View
 import androidx.camera.view.PreviewView
 import androidx.core.view.children
+import org.lineageos.aperture.R
 import org.lineageos.aperture.models.GridMode
 import org.lineageos.aperture.models.Rotation
-import org.lineageos.aperture.wotagei.WotageiGrid
 import kotlin.math.roundToInt
 
 /**
@@ -29,7 +29,11 @@ class GridView(context: Context?, attributeSet: AttributeSet?) : View(context, a
         isAntiAlias = true
         strokeWidth = resources.displayMetrics.density
         style = Paint.Style.STROKE
-        color = 0x59FFFFFF
+        color = 0x80FFFFFF.toInt()
+    }
+
+    private val playerPaint = Paint(paint).apply {
+        color = resources.getColor(R.color.wotagei_accent, null)
     }
 
     var mode: GridMode = GridMode.OFF
@@ -39,16 +43,17 @@ class GridView(context: Context?, attributeSet: AttributeSet?) : View(context, a
         }
 
     /**
-     * The number of lanes of [GridMode.CUSTOM_LANES].
+     * Where the dancers stand, as fractions of the frame width. Drawn on top of the regular grid.
      */
-    var customLanes = WotageiGrid.DEFAULT_CUSTOM_LANES
+    var playerPositions = listOf<Float>()
         set(value) {
             field = value
             invalidate()
         }
 
     /**
-     * The device rotation. The view itself doesn't rotate, this is needed to keep lanes upright.
+     * The device rotation. The view itself doesn't rotate, this is needed to keep the player lines
+     * upright.
      */
     var screenRotation = Rotation.ROTATION_0
         set(value) {
@@ -66,17 +71,15 @@ class GridView(context: Context?, attributeSet: AttributeSet?) : View(context, a
 
         val previewView = previewView ?: return
 
-        val wotageiGrid = WotageiGrid.of(mode, customLanes)
-
         val size = when (mode) {
             GridMode.OFF -> 0
             GridMode.ON_3 -> 3
             GridMode.ON_4 -> 4
             GridMode.ON_GOLDEN_RATIO -> 3
-            else -> 0
+            GridMode.ON_DIAGONAL -> 4
         }
 
-        if (size <= 0 && wotageiGrid == null) {
+        if (size <= 0 && playerPositions.isEmpty()) {
             return
         }
 
@@ -89,11 +92,6 @@ class GridView(context: Context?, attributeSet: AttributeSet?) : View(context, a
 
         val wOffset = (this.width - width) / 2F
         val hOffset = (this.height - height) / 2F
-
-        wotageiGrid?.let {
-            drawWotageiGrid(canvas, it, wOffset, hOffset, width.toFloat(), height.toFloat())
-            return
-        }
 
         val unitDiv = if (mode == GridMode.ON_GOLDEN_RATIO) GOLDEN_RATIO_UNIT else size.toFloat()
 
@@ -116,58 +114,28 @@ class GridView(context: Context?, attributeSet: AttributeSet?) : View(context, a
                 paint
             )
         }
-    }
 
-    private fun drawWotageiGrid(
-        canvas: Canvas,
-        grid: WotageiGrid,
-        left: Float,
-        top: Float,
-        width: Float,
-        height: Float,
-    ) {
-        val isSideways = screenRotation == Rotation.ROTATION_90
-                || screenRotation == Rotation.ROTATION_270
+        if (mode == GridMode.ON_DIAGONAL) {
+            canvas.drawLine(wOffset, hOffset, width + wOffset, height + hOffset, paint)
+            canvas.drawLine(width + wOffset, hOffset, wOffset, height + hOffset, paint)
+        }
 
         // When the device is held sideways, what's vertical for the dancers is horizontal here.
-        // All grids are symmetrical, so the direction doesn't matter
-        val (xLines, yLines) = when (isSideways) {
-            true -> grid.horizontal to grid.vertical
-            false -> grid.vertical to grid.horizontal
-        }
-
-        for (position in xLines) {
-            val x = left + width * position
-            canvas.drawLine(x, top, x, top + height, paint)
-        }
-        for (position in yLines) {
-            val y = top + height * position
-            canvas.drawLine(left, y, left + width, y, paint)
-        }
-
-        if (grid.centerMarker) {
-            canvas.drawCircle(
-                left + width / 2,
-                top + height / 2,
-                CENTER_MARKER_RADIUS_DP * resources.displayMetrics.density,
-                paint,
-            )
-        }
-
-        if (grid.safeMargin > 0f) {
-            val inset = minOf(width, height) * grid.safeMargin
-            canvas.drawRect(
-                left + inset,
-                top + inset,
-                left + width - inset,
-                top + height - inset,
-                paint,
-            )
+        // The positions are symmetrical, so the direction doesn't matter
+        val isSideways = screenRotation == Rotation.ROTATION_90
+                || screenRotation == Rotation.ROTATION_270
+        for (position in playerPositions) {
+            if (isSideways) {
+                val y = height * position + hOffset
+                canvas.drawLine(wOffset, y, width + wOffset, y, playerPaint)
+            } else {
+                val x = width * position + wOffset
+                canvas.drawLine(x, hOffset, x, height + hOffset, playerPaint)
+            }
         }
     }
 
     companion object {
-        private const val CENTER_MARKER_RADIUS_DP = 16f
         private const val GOLDEN_RATIO = 0.618f
         private const val GOLDEN_RATIO_UNIT = 2 + GOLDEN_RATIO
     }

@@ -2,6 +2,8 @@
 <!--
      SPDX-FileCopyrightText: The LineageOS Project
      SPDX-License-Identifier: Apache-2.0
+
+     Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Fotoaparát</string>
@@ -11,8 +13,6 @@
     <string name="flash_button_description">Režim blesku</string>
     <string name="flip_camera_button_description">Překlopení stran</string>
     <string name="gallery_button_description">Galerie</string>
-    <string name="google_lens_button_description">Otevřit Google Lens</string>
-    <string name="image_view_description">Náhled obrázku</string>
     <string name="pro_button_description">Profesionální možnosti</string>
     <string name="shutter_button_description">Závěrka</string>
     <string name="video_recording_state_button_description">Pozastavit/pokračovat v nahrávání videa</string>
@@ -21,10 +21,6 @@
     <string name="timer_10">Časovač - 10s</string>
     <string name="video_framerate_auto">AUTOMATICKÉ FPS</string>
     <string name="video_framerate_value"><xliff:g example="60" id="fps">%d</xliff:g> FPS</string>
-    <string name="effect_none">ŽÁDNÉ</string>
-    <string name="effect_night">NOC</string>
-    <string name="effect_face_retouch">ÚPRAVA OBLIČEJE</string>
-    <string name="effect_auto">AUTOMATICKY</string>
     <string name="grid_off">BEZ MŘÍŽKY</string>
     <string name="grid_on_3">MŘÍŽKA 3x3</string>
     <string name="grid_on_4">MŘÍŽKA 4x4</string>
@@ -34,42 +30,8 @@
     <string name="settings">NASTAVENÍ</string>
     <string name="app_permissions_toast">Uživatel neudělil oprávnění.</string>
     <string name="camcorder_unsupported_toast">Žádná kamera nepodporuje nahrávání videa.</string>
-    <string name="qr_copy_description">Zkopírovat do schránky</string>
-    <string name="qr_icon_description">Ikona</string>
-    <string name="qr_share_description">Sdílet</string>
-    <string name="qr_share_with_action">Sdílet s</string>
-    <string name="qr_no_app_available_for_action">Není k dispozici použitelná aplikace</string>
-    <string name="qr_address_title">Přidat kontakt</string>
-    <string name="qr_address_content_description">Přidat kontakt</string>
-    <string name="qr_calendar_title">Přidat událost do kalendáře</string>
-    <string name="qr_calendar_content_description">Přidat událost do kalendáře</string>
-    <string name="qr_dpp_description">Nastavit toto zařízení</string>
-    <string name="qr_email_title">Poslat nový e-mail</string>
-    <string name="qr_email_content_description">Vytvořit nový e-mailu pro zadané e-maily</string>
-    <string name="qr_fido_title">Použít passkey</string>
-    <string name="qr_fido_content_description">Zpracovávat tento FIDO QR kód</string>
-    <string name="qr_geo_title">Otevřít toto umístění</string>
-    <string name="qr_geo_content_description">Otevřít toto umístění</string>
-    <string name="qr_isbn_title">Vyhledat tento ISBN</string>
-    <string name="qr_isbn_content_description">Hledat tento ISBN na isbnsearch.org</string>
-    <string name="qr_product_title">Vyhledat produkt</string>
-    <string name="qr_product_content_description">Vyhledat tento identifikační kód produktu</string>
-    <string name="qr_sms_title">Odeslat novou SMS</string>
-    <string name="qr_sms_content_description">Odeslat novou SMS určeným příjemcům</string>
-    <string name="qr_tel_title">Volat telefonní číslo</string>
-    <string name="qr_tel_content_description">Volat telefonní číslo</string>
-    <string name="qr_text">Text</string>
-    <string name="qr_upi_title">Vyberte aplikaci pro platbu</string>
-    <string name="qr_upi_content_description">Otevřete tento odkaz UPI pomocí příslušné aplikace, pokud je podporována.</string>
-    <string name="qr_uri_title">Otevřít URL</string>
-    <string name="qr_uri_content_description">Otevřete tuto adresu URL s příslušnou aplikací, pokud je podporována</string>
-    <string name="qr_vin_title">Vyhledat VIN</string>
-    <string name="qr_vin_content_description">Vyhledat toto identifikační číslo vozidla (VIN)</string>
-    <string name="qr_wifi_title">Připojit k této Wi-Fi síti</string>
-    <string name="qr_wifi_content_description">Přidejte tuto síť Wi-Fi do seznamu známých sítí a připojte k ní zařízení</string>
     <string name="title_activity_settings">Nastavení</string>
     <string name="general_header">Obecné</string>
-    <string name="photos_header">Fotky</string>
     <string name="video_header">Videa</string>
     <string name="advanced_header">Pokročilé</string>
     <string name="bright_screen_title">Plný jas obrazovky</string>
@@ -94,18 +56,10 @@
     <string name="zoom_buttons_action_title">Akce tlačítek přiblížení</string>
     <string name="zoom_buttons_invert_title">Invertovat tlačítka přiblížení</string>
     <string name="zoom_buttons_invert_summary">Invertovat chování tlačítek pro přiblížení a oddálení</string>
-    <string name="photo_capture_mode_title">Režim snímání</string>
-    <string name="photo_capture_mode_maximize_quality">Maximalizovat kvalitu</string>
-    <string name="photo_capture_mode_minimize_latency">Minimalizovat latenci</string>
-    <string name="enable_zsl_title">Povolit ZSL, pokud je k dispozici</string>
-    <string name="enable_zsl_summary">Použijte režim nulového zpoždění závěrky, pokud jej fotoaparát podporuje. V tomto režimu jsou vypnuty fotografické efekty. Upozorňujeme, že tento režim je v současné době experimentální</string>
-    <string name="photo_ffc_mirror_title">Zrcadlit přední fotoaparát</string>
-    <string name="photo_ffc_mirror_summary">Uložit fotky z předního fotoaparátu tak, jak se zobrazují v náhledu</string>
     <string name="video_stabilization_title">Povolit stabilizaci videa</string>
     <string name="video_stabilization_summary">Povolte stabilizaci videa (pokud je k dispozici) pro snížení vibrací kamery při záznamu</string>
     <string name="video_mirror_mode_title">Povolit zrcadlení videa</string>
     <string name="processing_title">Zpracování</string>
-    <string name="processing_info">Při použití režimu ZSL v režimu fotografie se zohlední pouze výchozí a vypnuté hodnoty. U režimu videa budou brány v úvahu pouze výchozí, vypnuté a rychlé hodnoty.</string>
     <string name="edge_mode_title">Zaostření</string>
     <string name="edge_mode_summary">Vylepšení hran zlepšuje ostrost a detaily pořízeného snímku.</string>
     <string name="edge_mode_default">Výchozí</string>
@@ -143,10 +97,7 @@
     <string name="hot_pixel_mode_off">Vypnuto</string>
     <string name="hot_pixel_mode_fast">Rychlé</string>
     <string name="hot_pixel_mode_high_quality">Vysoká kvalita</string>
-    <string name="shortcut_selfie">Pořídit selfie</string>
     <string name="shortcut_video">Pořídit video</string>
-    <string name="shortcut_qr">Skenovat čárový kód</string>
-    <string name="location_permission_dialog_title">Přidat polohu fotografií a videí</string>
     <string name="location_permission_dialog_description">Mapujte své vzpomínky zahrnutím metadat o poloze s každým zachycením</string>
     <string name="location_permission_dialog_later">Později</string>
     <string name="location_permission_dialog_turn_on">Zapnout</string>
@@ -171,10 +122,6 @@
     <string name="thermal_status_critical">Kritické teplotní omezení, aplikace by mohla být brzy uzavřena.</string>
     <string name="thermal_status_emergency">Nouzové teplotní omezení, aplikace se nyní ukončí.</string>
     <string name="thermal_status_shutdown">Vypnutí tepelného omezení, zařízení se vypne.</string>
-    <string name="force_torch_help">V režimu fotoaparátu můžete dlouze stisknout tlačítko blesku pro přepnutí do režimu svítilny.</string>
-    <string name="camera_mode_photo">Fotografie</string>
-    <string name="camera_mode_video">Video</string>
-    <string name="camera_mode_qr">Skenovat</string>
     <string name="video_mirror_mode_off">Vypnuto</string>
     <string name="video_mirror_mode_on">Zapnuto</string>
     <string name="video_mirror_mode_on_ffc_only">Pouze přední fotoaparát</string>

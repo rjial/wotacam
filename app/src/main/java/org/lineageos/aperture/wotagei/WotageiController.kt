@@ -65,6 +65,51 @@ class WotageiController(
         )
 
     /**
+     * The color temperature to use in wotagei mode, null for the default.
+     */
+    val whiteBalance = preferencesRepository.wotageiWhiteBalance.stateIn(
+        viewModelScope, SharingStarted.Eagerly, preferencesRepository.wotageiWhiteBalance.value
+    )
+
+    /**
+     * The manual focus distance in diopters, null for autofocus. Deliberately not persisted, the
+     * next place is at a different distance.
+     */
+    val focusDistance = MutableStateFlow<Float?>(null)
+
+    /**
+     * The tool with its slider on the viewfinder. The player lines are shown together with theirs.
+     */
+    val tool = preferencesRepository.wotageiTool.stateIn(
+        viewModelScope, SharingStarted.Eagerly, preferencesRepository.wotageiTool.value
+    )
+
+    val playerCount = preferencesRepository.wotageiPlayerCount.stateIn(
+        viewModelScope, SharingStarted.Eagerly, preferencesRepository.wotageiPlayerCount.value
+    )
+
+    /**
+     * How much of the frame the players take up, from 0 to 1.
+     */
+    val playerSpacing = preferencesRepository.wotageiPlayerSpacing.stateIn(
+        viewModelScope, SharingStarted.Eagerly, preferencesRepository.wotageiPlayerSpacing.value
+    )
+
+    /**
+     * Where to draw the player lines, as fractions of the frame width.
+     */
+    val playerPositions = combine(
+        tool,
+        playerCount,
+        playerSpacing,
+    ) { tool, count, spacing ->
+        when (tool) {
+            WotageiTool.PLAYERS -> WotageiPlayers.positions(count, spacing)
+            else -> listOf()
+        }
+    }
+
+    /**
      * The imported backing track, whether or not it's in use.
      */
     val track = combine(
@@ -108,6 +153,26 @@ class WotageiController(
     fun setExposure(exposure: WotageiExposure) {
         preferencesRepository.wotageiIso.value = exposure.iso
         preferencesRepository.wotageiShutterSpeed.value = exposure.shutterSpeed
+    }
+
+    fun setWhiteBalance(kelvin: Int?) {
+        preferencesRepository.wotageiWhiteBalance.value = kelvin
+    }
+
+    /**
+     * Open the slider of a tool, or close it if it's the open one.
+     */
+    fun toggleTool(tool: WotageiTool) {
+        preferencesRepository.wotageiTool.value = tool.takeUnless { it == this.tool.value }
+    }
+
+    fun changePlayerCount(delta: Int) {
+        preferencesRepository.wotageiPlayerCount.value =
+            (playerCount.value + delta).coerceIn(WotageiPlayers.COUNT_RANGE)
+    }
+
+    fun setPlayerSpacing(spacing: Float) {
+        preferencesRepository.wotageiPlayerSpacing.value = spacing
     }
 
     fun setTrack(track: WotageiTrack) {

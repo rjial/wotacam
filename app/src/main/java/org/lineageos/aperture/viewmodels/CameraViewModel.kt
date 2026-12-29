@@ -11,7 +11,6 @@ import android.animation.ValueAnimator
 import android.app.Application
 import android.content.Intent
 import android.content.IntentFilter
-import android.graphics.ImageFormat
 import android.location.LocationManager
 import android.net.Uri
 import android.os.BatteryManager
@@ -20,18 +19,12 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import android.view.OrientationEventListener
-import androidx.camera.core.AspectRatio
-import androidx.camera.core.ExperimentalZeroShutterLag
-import androidx.camera.core.ImageCapture
-import androidx.camera.core.ImageCaptureException
-import androidx.camera.extensions.ExtensionMode
 import androidx.camera.video.Quality
 import androidx.camera.video.Recording
 import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.video.AudioConfig
 import androidx.core.animation.addListener
-import androidx.core.content.ContextCompat
 import androidx.core.location.LocationRequestCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asFlow
@@ -56,7 +49,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -68,13 +60,11 @@ import org.lineageos.aperture.ext.locationFlow
 import org.lineageos.aperture.ext.mapToRange
 import org.lineageos.aperture.ext.next
 import org.lineageos.aperture.ext.nextPowerOfTwo
-import org.lineageos.aperture.ext.previous
 import org.lineageos.aperture.ext.previousPowerOfTwo
 import org.lineageos.aperture.ext.thermalStatusFlow
 import org.lineageos.aperture.models.Camera
 import org.lineageos.aperture.models.CameraConfiguration
 import org.lineageos.aperture.models.CameraFacing
-import org.lineageos.aperture.models.CameraMode
 import org.lineageos.aperture.models.CameraState
 import org.lineageos.aperture.models.ColorCorrectionAberrationMode
 import org.lineageos.aperture.models.DistortionCorrectionMode
@@ -87,23 +77,17 @@ import org.lineageos.aperture.models.HardwareKey
 import org.lineageos.aperture.models.HotPixelMode
 import org.lineageos.aperture.models.IslandItem
 import org.lineageos.aperture.models.NoiseReductionMode
-import org.lineageos.aperture.models.PhotoOutputFormat
 import org.lineageos.aperture.models.Rotation
 import org.lineageos.aperture.models.ShadingMode
 import org.lineageos.aperture.models.ThermalStatus
 import org.lineageos.aperture.models.TimerMode
-import org.lineageos.aperture.qr.QrImageAnalyzer
 import org.lineageos.aperture.repositories.CameraRepository
 import org.lineageos.aperture.utils.CameraSoundsUtils
 import org.lineageos.aperture.utils.StorageUtils
 import org.lineageos.aperture.wotagei.WotageiAudioMode
 import org.lineageos.aperture.wotagei.WotageiController
-import org.lineageos.aperture.wotagei.WotageiGrid
-import java.io.ByteArrayOutputStream
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
-import kotlin.reflect.safeCast
 
 /**
  * [ViewModel] representing a camera session. This data is used to receive
@@ -171,11 +155,6 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
     private var zoomGestureMutex = Mutex()
 
     /**
-     * QR image analyzer.
-     */
-    val qrImageAnalyzer = QrImageAnalyzer(applicationContext, viewModelScope)
-
-    /**
      * Do not emit here directly, use [emitEvent].
      */
     private val _event = MutableSharedFlow<Event>()
@@ -184,11 +163,6 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      * Events.
      */
     val event = _event.asSharedFlow()
-
-    /**
-     * The initial camera mode.
-     */
-    var initialCameraMode = preferencesRepository.lastCameraMode.value
 
     /**
      * The initial camera facing.
@@ -233,28 +207,13 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
         )
 
     /**
-     * The current camera mode.
-     */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val cameraMode = cameraConfiguration
-        .mapLatest { cameraConfiguration -> cameraConfiguration.cameraMode }
-        .flowOn(Dispatchers.IO)
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(),
-            initialValue = preferencesRepository.lastCameraMode.value,
-        )
-
-    /**
      * The list of [Camera]s to use for cycling.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val camerasForCycling = combine(
-        cameraRepository.cameras,
-        cameraMode,
-    ) { cameras, cameraMode ->
-        cameras.filter { it.supportsCameraMode(cameraMode) }.groupBy(Camera::cameraFacing)
-    }
+    private val camerasForCycling = cameraRepository.cameras
+        .mapLatest { cameras ->
+            cameras.filter(Camera::supportsVideo).groupBy(Camera::cameraFacing)
+        }
         .flowOn(Dispatchers.IO)
         .stateIn(
             scope = viewModelScope,
@@ -263,28 +222,14 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
         )
 
     /**
-     * Flow used for camera mode animations.
-     */
-    val cameraModeTransition = cameraMode
-        .runningFold(null as CameraMode? to cameraMode.value) { acc, value ->
-            acc.second to value
-        }
-        .flowOn(Dispatchers.IO)
-        .shareIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(),
-        )
-
-    /**
      * Pair of active camera to the available cameras.
      */
     val lenses = combine(
         cameraRepository.cameras,
         camera,
-        cameraMode,
-    ) { cameras, camera, cameraMode ->
+    ) { cameras, camera ->
         camera to cameras.filter {
-            it.cameraFacing == camera.cameraFacing && it.supportsCameraMode(cameraMode)
+            it.cameraFacing == camera.cameraFacing && it.supportsVideo
         }
     }
         .flowOn(Dispatchers.IO)
@@ -345,12 +290,8 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      * The current list of supported [FlashMode]s.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val supportedFlashModes = cameraConfiguration
-        .mapLatest { cameraConfiguration ->
-            cameraConfiguration.cameraMode.supportedFlashModes.intersect(
-                cameraConfiguration.camera.supportedFlashModes
-            )
-        }
+    val supportedFlashModes = camera
+        .mapLatest { camera -> camera.supportedFlashModes }
         .flowOn(Dispatchers.IO)
         .stateIn(
             viewModelScope,
@@ -359,56 +300,13 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
         )
 
     /**
-     * Whether force torch mode should be enabled.
-     */
-    private val forceTorch = MutableStateFlow(false)
-
-    /**
-     * Whether QR torch mode should be enabled.
-     */
-    private val qrFlashMode = MutableStateFlow(FlashMode.OFF)
-
-    /**
-     * The user selected flash mode.
-     */
-    private val wantedFlashMode = combine(
-        cameraConfiguration,
-        preferencesRepository.photoFlashMode,
-        preferencesRepository.videoFlashMode,
-        qrFlashMode,
-    ) { cameraConfiguration, photoFlashMode, videoFlashMode, qrFlashMode ->
-        when (cameraConfiguration.cameraMode) {
-            CameraMode.PHOTO -> photoFlashMode
-            CameraMode.VIDEO -> videoFlashMode
-            CameraMode.QR -> qrFlashMode
-        }
-    }
-        .flowOn(Dispatchers.IO)
-        .shareIn(
-            viewModelScope,
-            started = SharingStarted.Eagerly,
-            replay = 1
-        )
-
-    /**
      * The flash mode that will actually be used.
      */
     val flashMode = combine(
         supportedFlashModes,
-        wantedFlashMode,
-        forceTorch,
-        cameraConfiguration,
-    ) { supportedFlashModes, wantedFlashMode, forceTorch, cameraConfiguration ->
-        val flashMode = wantedFlashMode.takeIf { it in supportedFlashModes } ?: FlashMode.OFF
-
-        val shouldForceTorch = forceTorch
-                && cameraConfiguration.cameraMode == CameraMode.PHOTO
-                && FlashMode.TORCH in cameraConfiguration.camera.supportedFlashModes
-
-        when (shouldForceTorch) {
-            true -> FlashMode.TORCH
-            false -> flashMode
-        }
+        preferencesRepository.videoFlashMode,
+    ) { supportedFlashModes, videoFlashMode ->
+        videoFlashMode.takeIf { it in supportedFlashModes } ?: FlashMode.OFF
     }
         .flowOn(Dispatchers.IO)
         .stateIn(
@@ -418,45 +316,21 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
         )
 
     /**
-     * Whether the user should be able to cycle between different flash modes.
-     */
-    val isFlashButtonEnabled = combine(
-        cameraState,
-        cameraMode,
-    ) { cameraState, cameraMode ->
-        cameraState == CameraState.IDLE || cameraMode == CameraMode.VIDEO
-    }
-        .flowOn(Dispatchers.IO)
-        .stateIn(
-            viewModelScope,
-            started = SharingStarted.WhileSubscribed(),
-            initialValue = false
-        )
-
-    /**
      * Grid mode.
      */
     val gridMode = combine(
+        preferencesRepository.wotageiGridVisible,
         preferencesRepository.lastGridMode,
-        cameraConfiguration,
-    ) { gridMode, cameraConfiguration ->
-        gridMode.takeIf { cameraConfiguration.cameraMode != CameraMode.QR } ?: GridMode.OFF
+    ) { isVisible, _ ->
+        when (isVisible) {
+            true -> gridStyle
+            false -> GridMode.OFF
+        }
     }
-        .flowOn(Dispatchers.IO)
         .stateIn(
             viewModelScope,
             started = SharingStarted.WhileSubscribed(),
             initialValue = GridMode.OFF
-        )
-
-    /**
-     * The number of lanes of [GridMode.CUSTOM_LANES].
-     */
-    val wotageiGridLanes = preferencesRepository.wotageiGridLanes
-        .stateIn(
-            viewModelScope,
-            started = SharingStarted.WhileSubscribed(),
-            initialValue = preferencesRepository.wotageiGridLanes.value
         )
 
     /**
@@ -613,95 +487,15 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
             replay = 1
         )
 
-    val isShutterButtonEnabled = combine(
-        cameraMode,
-        cameraState,
-    ) { cameraMode, cameraState ->
-        when (cameraState) {
-            CameraState.IDLE -> true
-            CameraState.COUNTDOWN -> cameraMode == CameraMode.VIDEO
-            CameraState.TAKING_PHOTO -> false
-            CameraState.PRE_RECORDING_VIDEO -> false
-            CameraState.RECORDING_VIDEO -> true
-            CameraState.RECORDING_VIDEO_PAUSED -> true
-        }
-    }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val isShutterButtonEnabled = cameraState
+        .mapLatest { cameraState -> cameraState != CameraState.PRE_RECORDING_VIDEO }
         .flowOn(Dispatchers.IO)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(),
             initialValue = false
         )
-
-    // Photo
-
-    /**
-     * Photo capture mode.
-     * @see ImageCapture.CaptureMode
-     */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val photoCaptureMode = cameraConfiguration
-        .mapLatest { cameraConfiguration ->
-            when (cameraConfiguration) {
-                is CameraConfiguration.Photo -> cameraConfiguration.photoCaptureMode
-                else -> preferencesRepository.photoCaptureMode.value
-            }
-        }
-        .flowOn(Dispatchers.IO)
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(),
-            initialValue = preferencesRepository.photoCaptureMode.value,
-        )
-
-    /**
-     * Photo aspect ratio.
-     * @see AspectRatio.Ratio
-     */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val photoAspectRatio = cameraConfiguration
-        .mapLatest { cameraConfiguration ->
-            when (cameraConfiguration) {
-                is CameraConfiguration.Photo -> cameraConfiguration.photoAspectRatio
-                else -> preferencesRepository.photoAspectRatio.value
-            }
-        }
-        .flowOn(Dispatchers.IO)
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(),
-            initialValue = preferencesRepository.photoAspectRatio.value,
-        )
-
-    /**
-     * Photo effect.
-     * @see ExtensionMode
-     */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val photoEffect = cameraConfiguration
-        .mapLatest { cameraConfiguration ->
-            cameraConfiguration.extensionMode
-        }
-        .flowOn(Dispatchers.IO)
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(),
-            initialValue = preferencesRepository.photoEffect.value,
-        )
-
-    /**
-     * Whether the user should be able to select a photo effect.
-     */
-    @androidx.annotation.OptIn(ExperimentalZeroShutterLag::class)
-    val isPhotoEffectButtonVisible = combine(
-        cameraConfiguration,
-        cameraMode,
-        photoCaptureMode,
-    ) { cameraConfiguration, cameraMode, photoCaptureMode ->
-        cameraMode == CameraMode.PHOTO &&
-                photoCaptureMode != ImageCapture.CAPTURE_MODE_ZERO_SHUTTER_LAG &&
-                cameraConfiguration.camera.supportedExtensionModes.size > 1
-    }
 
     // Video
 
@@ -710,12 +504,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val videoQuality = cameraConfiguration
-        .mapLatest { cameraConfiguration ->
-            when (cameraConfiguration) {
-                is CameraConfiguration.Video -> cameraConfiguration.videoQuality
-                else -> preferencesRepository.videoQuality.value
-            }
-        }
+        .mapLatest { cameraConfiguration -> cameraConfiguration.videoQuality }
         .flowOn(Dispatchers.IO)
         .stateIn(
             scope = viewModelScope,
@@ -743,10 +532,9 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
         cameraConfiguration,
         wotagei.exposure,
     ) { cameraConfiguration, wotageiExposure ->
-        when {
-            wotageiExposure != null -> FrameRate.FPS_24
-            cameraConfiguration is CameraConfiguration.Video -> cameraConfiguration.videoFrameRate
-            else -> preferencesRepository.videoFrameRate.value
+        when (wotageiExposure) {
+            null -> cameraConfiguration.videoFrameRate
+            else -> FrameRate.FPS_24
         }
     }
         .flowOn(Dispatchers.IO)
@@ -761,17 +549,8 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
         cameraState,
         wotagei.exposure,
     ) { cameraConfiguration, cameraState, wotageiExposure ->
-        cameraState == CameraState.IDLE && wotageiExposure == null && when (cameraConfiguration) {
-            is CameraConfiguration.Video -> {
-                val videoQualityInfo = cameraConfiguration.camera.supportedVideoQualities[
-                    cameraConfiguration.videoQuality
-                ] ?: error("Video quality not supported")
-
-                videoQualityInfo.supportedFrameRates.size > 1
-            }
-
-            else -> false
-        }
+        cameraState == CameraState.IDLE && wotageiExposure == null
+                && cameraConfiguration.videoQualityInfo.supportedFrameRates.size > 1
     }
         .flowOn(Dispatchers.IO)
         .stateIn(
@@ -785,12 +564,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val videoDynamicRange = cameraConfiguration
-        .mapLatest { cameraConfiguration ->
-            when (cameraConfiguration) {
-                is CameraConfiguration.Video -> cameraConfiguration.videoDynamicRange
-                else -> preferencesRepository.videoDynamicRange.value
-            }
-        }
+        .mapLatest { cameraConfiguration -> cameraConfiguration.videoDynamicRange }
         .flowOn(Dispatchers.IO)
         .stateIn(
             scope = viewModelScope,
@@ -802,17 +576,8 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
         cameraConfiguration,
         cameraState,
     ) { cameraConfiguration, cameraState ->
-        cameraState == CameraState.IDLE && when (cameraConfiguration) {
-            is CameraConfiguration.Video -> {
-                val videoQualityInfo = cameraConfiguration.camera.supportedVideoQualities[
-                    cameraConfiguration.videoQuality
-                ] ?: error("Video quality not supported")
-
-                videoQualityInfo.supportedDynamicRanges.size > 1
-            }
-
-            else -> false
-        }
+        cameraState == CameraState.IDLE
+                && cameraConfiguration.videoQualityInfo.supportedDynamicRanges.size > 1
     }
 
     /**
@@ -849,17 +614,6 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      */
     val videoRecordEvent = MutableSharedFlow<VideoRecordEvent>()
 
-    // QR
-
-    /**
-     * QR result.
-     */
-    val qrResult = qrImageAnalyzer.qrResult
-        .shareIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(),
-        )
-
     /**
      * Whether the camera can be flipped.
      */
@@ -880,11 +634,10 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      * Island items.
      */
     val islandItems = combine(
-        cameraConfiguration,
         videoMicMode,
         batteryIntent,
         thermalStatus,
-    ) { cameraConfiguration, videoMicMode, batteryIntent, thermalStatus ->
+    ) { videoMicMode, batteryIntent, thermalStatus ->
         buildList {
             when (thermalStatus) {
                 ThermalStatus.NONE,
@@ -919,32 +672,8 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
                     )
                 }
 
-                when (cameraConfiguration) {
-                    is CameraConfiguration.Photo -> {
-                        when (cameraConfiguration.photoOutputFormat) {
-                            PhotoOutputFormat.JPEG -> {}
-
-                            PhotoOutputFormat.JPEG_ULTRA_HDR -> add(
-                                IslandItem.PhotoJpegUltraHdr
-                            )
-
-                            PhotoOutputFormat.RAW -> add(
-                                IslandItem.PhotoRawEnabled(false)
-                            )
-
-                            PhotoOutputFormat.RAW_JPEG -> add(
-                                IslandItem.PhotoRawEnabled(true)
-                            )
-                        }
-                    }
-
-                    is CameraConfiguration.Video -> {
-                        if (!videoMicMode) {
-                            add(IslandItem.VideoMicMuted)
-                        }
-                    }
-
-                    is CameraConfiguration.Qr -> {}
+                if (!videoMicMode) {
+                    add(IslandItem.VideoMicMuted)
                 }
             }
         }
@@ -975,11 +704,6 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
             launch {
                 // Track all user preferences that requires a rebind
                 combine<Any?, _>(
-                    preferencesRepository.photoCaptureMode,
-                    preferencesRepository.enableZsl,
-                    preferencesRepository.usePhotoJpegUltraHdr,
-                    preferencesRepository.enableRawImageCapture,
-                    preferencesRepository.disableJpegWithRaw,
                     preferencesRepository.videoStabilization,
                     preferencesRepository.videoMirrorMode,
                     preferencesRepository.edgeMode,
@@ -989,11 +713,8 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
                     preferencesRepository.distortionCorrectionMode,
                     preferencesRepository.hotPixelMode,
                 ) { }.drop(1).collectLatest {
-                    updateConfiguration<CameraConfiguration> { cameraConfiguration ->
-                        createInitialCameraConfiguration(
-                            camera = cameraConfiguration.camera,
-                            cameraMode = cameraConfiguration.cameraMode,
-                        )
+                    updateConfiguration { cameraConfiguration ->
+                        createInitialCameraConfiguration(cameraConfiguration.camera)
                     }
                 }
             }
@@ -1012,34 +733,15 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
 
     /**
      * Initialize [cameraConfiguration].
-     * [initialCameraMode] and [initialCameraFacing] must be initialized.
+     * [initialCameraFacing] must be initialized.
      */
     suspend fun initializeCameraConfiguration(): Boolean {
-        val cameraMode = initialCameraMode
-        val cameraFacing = initialCameraFacing
+        val camera = getSuitableCamera(initialCameraFacing) ?: return false
 
-        val camera = getSuitableCamera(
-            cameraMode = cameraMode,
-            cameraFacing = cameraFacing,
-        ) ?: return false
-
-        val cameraConfiguration = createInitialCameraConfiguration(
-            camera = camera,
-            cameraMode = cameraMode,
-        )
-
-        _cameraConfiguration.value = cameraConfiguration
+        _cameraConfiguration.value = createInitialCameraConfiguration(camera)
 
         return true
     }
-
-    /**
-     * @see CameraRepository.getExtensionEnabledCameraSelector
-     */
-    fun getExtensionEnabledCameraSelector(
-        camera: Camera,
-        mode: Int,
-    ) = cameraRepository.getExtensionEnabledCameraSelector(camera, mode)
 
     /**
      * Get whether we can restart the camera.
@@ -1053,143 +755,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      */
     fun selectCamera(
         camera: Camera,
-    ) = updateConfiguration<CameraConfiguration> { cameraConfiguration ->
-        createInitialCameraConfiguration(
-            camera = camera,
-            cameraMode = cameraConfiguration.cameraMode,
-        )
-    }
-
-    fun takePhoto() {
-        // Bail out if a photo is already being taken
-        if (cameraState.value == CameraState.TAKING_PHOTO) {
-            return
-        }
-
-        cameraState.value = CameraState.TAKING_PHOTO
-
-        val photoOutputStream = if (inSingleCaptureMode.value) {
-            ByteArrayOutputStream(SINGLE_CAPTURE_PHOTO_BUFFER_INITIAL_SIZE_BYTES)
-        } else {
-            null
-        }
-
-        val imageOutputFormat = cameraController.imageOutputFormat
-
-        val mimeType = when (imageOutputFormat) {
-            ImageCapture.OUTPUT_FORMAT_JPEG,
-            ImageCapture.OUTPUT_FORMAT_JPEG_ULTRA_HDR,
-            ImageCapture.OUTPUT_FORMAT_RAW_JPEG -> "image/jpeg"
-
-            ImageCapture.OUTPUT_FORMAT_RAW -> "image/x-adobe-dng"
-
-            else -> error("Unknown image output format")
-        }
-
-        val imageCount = AtomicInteger(
-            when (imageOutputFormat) {
-                ImageCapture.OUTPUT_FORMAT_RAW_JPEG -> 2
-                else -> 1
-            }
-        )
-
-        // Create output options object which contains file + metadata
-        val timestamp = System.currentTimeMillis()
-        val outputOptions = StorageUtils.getPhotoMediaStoreOutputOptions(
-            applicationContext.contentResolver,
-            ImageCapture.Metadata().apply {
-                if (!inSingleCaptureMode.value) {
-                    location = this@CameraViewModel.location.value
-                }
-                if (cameraFacing.value == CameraFacing.FRONT) {
-                    isReversedHorizontal = preferencesRepository.photoFfcMirror.value
-                }
-            },
-            mimeType,
-            timestamp,
-            photoOutputStream,
-        )
-
-        // Set up image capture listener, which is triggered after photo has
-        // been taken
-        val onImageSavedCallback = object : ImageCapture.OnImageSavedCallback {
-            override fun onCaptureStarted() {
-                emitEvent(Event.PhotoCaptureStatus.CaptureStarted)
-
-                cameraSoundsUtils.playShutterClick()
-            }
-
-            override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                Log.d(
-                    LOG_TAG,
-                    "Photo capture succeeded: ${output.savedUri} format = ${output.imageFormat}"
-                )
-
-                if (!inSingleCaptureMode.value) {
-                    output.savedUri?.let {
-                        mediaRepository.broadcastNewPicture(it)
-                    }
-                }
-
-                if (imageCount.decrementAndGet() == 0) {
-                    cameraState.value = CameraState.IDLE
-                }
-
-                // We only care about JPEG-like formats
-                if (imageOutputFormat == ImageCapture.OUTPUT_FORMAT_RAW_JPEG
-                    && output.imageFormat in RAW_FORMATS
-                ) {
-                    return
-                }
-
-                emitEvent(
-                    Event.PhotoCaptureStatus.ImageSaved(
-                        output,
-                        photoOutputStream,
-                    )
-                )
-            }
-
-            override fun onError(exc: ImageCaptureException) {
-                emitEvent(Event.PhotoCaptureStatus.Error(exc))
-
-                Log.e(LOG_TAG, "Photo capture failed", exc)
-                cameraState.value = CameraState.IDLE
-            }
-        }
-
-        when (imageOutputFormat) {
-            ImageCapture.OUTPUT_FORMAT_RAW_JPEG -> {
-                // Create output options object which contains raw file + metadata
-                val rawOutputOptions = StorageUtils.getPhotoMediaStoreOutputOptions(
-                    applicationContext.contentResolver,
-                    ImageCapture.Metadata().apply {
-                        if (!inSingleCaptureMode.value) {
-                            location = this@CameraViewModel.location.value
-                        }
-                        if (cameraFacing.value == CameraFacing.FRONT) {
-                            isReversedHorizontal = preferencesRepository.photoFfcMirror.value
-                        }
-                    },
-                    "image/x-adobe-dng",
-                    timestamp,
-                )
-
-                cameraController.takePicture(
-                    rawOutputOptions,
-                    outputOptions,
-                    ContextCompat.getMainExecutor(applicationContext),
-                    onImageSavedCallback,
-                )
-            }
-
-            else -> cameraController.takePicture(
-                outputOptions,
-                ContextCompat.getMainExecutor(applicationContext),
-                onImageSavedCallback,
-            )
-        }
-    }
+    ) = updateConfiguration { createInitialCameraConfiguration(camera) }
 
     fun captureVideo() {
         if (cameraState.value != CameraState.IDLE) {
@@ -1295,7 +861,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
     /**
      * Flip the camera.
      */
-    fun flipCamera() = updateConfiguration<CameraConfiguration> { cameraConfiguration ->
+    fun flipCamera() = updateConfiguration { cameraConfiguration ->
         val cameraForCycling = camerasForCycling.value
 
         val cameraFacing = cameraForCycling.keys.sortedWith(
@@ -1315,124 +881,46 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
 
         emitEvent(Event.FlipCameraAnimation)
 
-        createInitialCameraConfiguration(
-            camera = camera,
-            cameraMode = cameraConfiguration.cameraMode,
-        )
+        createInitialCameraConfiguration(camera)
     }
-
-    fun setCameraMode(
-        cameraMode: CameraMode,
-    ) = viewModelScope.launch {
-        updateConfiguration<CameraConfiguration> { cameraConfiguration ->
-            if (cameraConfiguration.cameraMode == cameraMode) {
-                return@updateConfiguration cameraConfiguration
-            }
-
-            val camera = cameraConfiguration.camera.takeIf {
-                it.supportsCameraMode(cameraMode)
-            } ?: getSuitableCamera(
-                cameraMode,
-                cameraConfiguration.camera.cameraFacing,
-            ) ?: run {
-                Log.e(LOG_TAG, "No camera supports the requested camera mode $cameraMode")
-                return@updateConfiguration cameraConfiguration
-            }
-
-            preferencesRepository.lastCameraMode.value = cameraMode
-
-            createInitialCameraConfiguration(
-                camera = camera,
-                cameraMode = cameraMode,
-            )
-        }
-    }
-
-    /**
-     * Switch to the previous camera mode.
-     */
-    fun previousCameraMode() = cameraMode.value.previous()?.let { setCameraMode(it) }
-
-    /**
-     * Switch to the next camera mode.
-     */
-    fun nextCameraMode() = cameraMode.value.next()?.let { setCameraMode(it) }
 
     /**
      * Cycle flash mode
-     *
-     * @param forceTorch Whether force torch mode should be toggled
-     * @return true if the flash mode was changed, false otherwise
      */
-    fun cycleFlashMode(forceTorch: Boolean): Boolean {
-        val cameraConfiguration = _cameraConfiguration.value ?: return false
-
-        // Long-press is supported only on photo mode and if torch mode is available
-        val forceTorchAvailable = cameraConfiguration.cameraMode == CameraMode.PHOTO
-                && cameraConfiguration.camera.supportedFlashModes.contains(FlashMode.TORCH)
-        if (forceTorch && !forceTorchAvailable) {
-            this.forceTorch.value = false
-
-            return false
-        }
-
-        when (forceTorch) {
-            true -> {
-                this.forceTorch.value = this.forceTorch.value.not()
-            }
-
-            else -> when (this.forceTorch.value) {
-                true -> {
-                    // Just disable torch mode
-                    this.forceTorch.value = false
-                }
-
-                false -> supportedFlashModes.value.toList().next(flashMode.value)?.let {
-                    when (cameraConfiguration.cameraMode) {
-                        CameraMode.PHOTO -> preferencesRepository.photoFlashMode.value = it
-                        CameraMode.VIDEO -> preferencesRepository.videoFlashMode.value = it
-                        CameraMode.QR -> qrFlashMode.value = it
-                    }
-                }
-            }
-        }
-
-        // Check if we should show the force torch suggestion
-        if (!preferencesRepository.forceTorchHelpShown.value) {
-            if (forceTorch) {
-                // The user figured it out by themself
-                preferencesRepository.forceTorchHelpShown.value = true
-            } else {
-                emitEvent(Event.ShowForceTorchHelp)
-            }
-        }
-
-        return true
-    }
-
-    /**
-     * Set whether the force torch help has been shown.
-     */
-    fun setForceModeHelpShown(forceTorchHelpShown: Boolean) {
-        preferencesRepository.forceTorchHelpShown.value = forceTorchHelpShown
-    }
-
-    /**
-     * Cycle to the next grid mode.
-     */
-    fun cycleGridMode() {
-        gridMode.value.next()?.let {
-            preferencesRepository.lastGridMode.value = it
+    fun cycleFlashMode() {
+        supportedFlashModes.value.toList().next(flashMode.value)?.let {
+            preferencesRepository.videoFlashMode.value = it
         }
     }
 
     /**
-     * Add or remove lanes from [GridMode.CUSTOM_LANES].
+     * Show or hide the grid.
      */
-    fun changeWotageiGridLanes(delta: Int) {
-        preferencesRepository.wotageiGridLanes.value =
-            (wotageiGridLanes.value + delta).coerceIn(WotageiGrid.CUSTOM_LANES_RANGE)
+    fun toggleGrid() {
+        preferencesRepository.wotageiGridVisible.value =
+            !preferencesRepository.wotageiGridVisible.value
     }
+
+    /**
+     * Cycle to the next kind of grid, and show it.
+     */
+    fun cycleGridStyle() {
+        // The first tap only shows the grid, so its style is known before changing it
+        if (preferencesRepository.wotageiGridVisible.value) {
+            GridMode.entries.minus(GridMode.OFF).next(gridStyle)?.let {
+                preferencesRepository.lastGridMode.value = it
+            }
+        }
+
+        preferencesRepository.wotageiGridVisible.value = true
+    }
+
+    /**
+     * The kind of grid shown when the grid is on.
+     */
+    private val gridStyle
+        get() = preferencesRepository.lastGridMode.value
+            .takeUnless { it == GridMode.OFF } ?: GridMode.ON_DIAGONAL
 
     /**
      * Toggle the timer mode.
@@ -1444,45 +932,10 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
     }
 
     /**
-     * Cycle the extension mode.
-     */
-    fun cycleExtensionMode() =
-        updateConfiguration<CameraConfiguration.Photo> { cameraConfiguration ->
-            val supportedExtensionModes = cameraConfiguration.camera.supportedExtensionModes
-            val extensionMode = supportedExtensionModes.toList().sorted().next(
-                cameraConfiguration.extensionMode
-            ) ?: error("No extension mode supported by the camera")
-
-            preferencesRepository.photoEffect.value = extensionMode
-
-            cameraConfiguration.copy(
-                extensionMode = extensionMode,
-            )
-        }
-
-    /**
-     * Cycle the photo aspect ratio.
-     */
-    fun cyclePhotoAspectRatio() =
-        updateConfiguration<CameraConfiguration.Photo> { cameraConfiguration ->
-            val newAspectRatio = when (cameraConfiguration.photoAspectRatio) {
-                AspectRatio.RATIO_4_3 -> AspectRatio.RATIO_16_9
-                AspectRatio.RATIO_16_9 -> AspectRatio.RATIO_4_3
-                else -> AspectRatio.RATIO_4_3
-            }
-
-            preferencesRepository.photoAspectRatio.value = newAspectRatio
-
-            cameraConfiguration.copy(
-                photoAspectRatio = newAspectRatio,
-            )
-        }
-
-    /**
      * Cycle the video quality.
      */
     fun cycleVideoQuality() =
-        updateConfiguration<CameraConfiguration.Video> { cameraConfiguration ->
+        updateConfiguration { cameraConfiguration ->
             val videoQuality =
                 cameraConfiguration.camera.supportedVideoQualities.keys.toList()
                     .sortedWith { a, b ->
@@ -1520,7 +973,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      * Cycle the video frame rate.
      */
     fun cycleVideoFrameRate() =
-        updateConfiguration<CameraConfiguration.Video> { cameraConfiguration ->
+        updateConfiguration { cameraConfiguration ->
             val videoQualityInfo = cameraConfiguration.camera.supportedVideoQualities[
                 cameraConfiguration.videoQuality
             ] ?: error(
@@ -1542,7 +995,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      * Cycle the video dynamic range.
      */
     fun cycleVideoDynamicRange() =
-        updateConfiguration<CameraConfiguration.Video> { cameraConfiguration ->
+        updateConfiguration { cameraConfiguration ->
             val videoQualityInfo = cameraConfiguration.camera.supportedVideoQualities[
                 cameraConfiguration.videoQuality
             ] ?: error(
@@ -1648,10 +1101,6 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
         preferencesRepository.saveLocation.value = saveLocation
     }
 
-    fun onQrDialogDismissed() {
-        qrImageAnalyzer.dismissResult()
-    }
-
     fun getHardwareKeyAction(
         hardwareKey: HardwareKey,
     ) = preferencesRepository.hardwareKeyActionPreferences[
@@ -1667,11 +1116,10 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
     fun fileExists(uri: Uri) = mediaRepository.fileExists(uri)
 
     /**
-     * Get whether or not any camera currently supports video mode.
+     * Get whether or not any camera currently supports recording videos.
      */
-    suspend fun isVideoRecordingAvailable() = cameraRepository.cameras.first().any {
-        it.supportsCameraMode(CameraMode.VIDEO)
-    }
+    suspend fun isVideoRecordingAvailable() =
+        cameraRepository.cameras.first().any(Camera::supportsVideo)
 
     /**
      * Emit a new event to let the activity handle it.
@@ -1681,186 +1129,52 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
     }
 
     /**
-     * Get a suitable [Camera] for the provided [CameraFacing] and the current [CameraMode].
+     * Get a suitable [Camera] for the provided [CameraFacing].
      *
-     * @param cameraMode The requested [CameraMode]
      * @param cameraFacing The requested [CameraFacing]
      * @return A [Camera] that is compatible with the provided configuration or null
      */
-    private suspend fun getSuitableCamera(
-        cameraMode: CameraMode,
-        cameraFacing: CameraFacing,
-    ): Camera? {
-        val compatibleCameras = cameraRepository.cameras.first()
-            .filter { camera ->
-                camera.supportsCameraMode(cameraMode)
-            }
+    private suspend fun getSuitableCamera(cameraFacing: CameraFacing): Camera? {
+        val compatibleCameras = cameraRepository.cameras.first().filter(Camera::supportsVideo)
 
         return compatibleCameras.firstOrNull { camera ->
             camera.cameraFacing == cameraFacing
         } ?: compatibleCameras.firstOrNull()
     }
 
-    @androidx.annotation.OptIn(ExperimentalZeroShutterLag::class)
-    private fun createInitialCameraConfiguration(
-        camera: Camera,
-        cameraMode: CameraMode,
-    ) = when (cameraMode) {
-        CameraMode.PHOTO -> {
-            // Enable ZSL when requested by the user and supported by the camera
-            val photoCaptureMode = when (
-                val photoCaptureMode = preferencesRepository.photoCaptureMode.value
-            ) {
-                ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY -> when (
-                    preferencesRepository.enableZsl.value && camera.supportsZsl
-                ) {
-                    true -> ImageCapture.CAPTURE_MODE_ZERO_SHUTTER_LAG
-                    false -> ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY
-                }
+    private fun createInitialCameraConfiguration(camera: Camera): CameraConfiguration {
+        val videoQuality = preferencesRepository.videoQuality.value.takeIf {
+            camera.supportedVideoQualities.contains(it)
+        } ?: camera.supportedVideoQualities.keys.firstOrNull() ?: error(
+            "Camera ${camera.cameraId} does not support any video quality"
+        )
 
-                else -> photoCaptureMode
-            }
+        val videoQualityInfo = camera.supportedVideoQualities[videoQuality] ?: error(
+            "Camera ${camera.cameraId} does not support video quality $videoQuality"
+        )
 
-            val usePhotoJpegUltraHdr = preferencesRepository.usePhotoJpegUltraHdr.value
-            val enableRawImageCapture = preferencesRepository.enableRawImageCapture.value
-            val disableJpegWithRaw = preferencesRepository.disableJpegWithRaw.value
-            val photoOutputFormat = when {
-                inSingleCaptureMode.value -> PhotoOutputFormat.JPEG
+        val videoFrameRate = preferencesRepository.videoFrameRate.value.takeIf {
+            videoQualityInfo.supportedFrameRates.contains(it)
+        } ?: videoQualityInfo.supportedFrameRates.firstOrNull()
 
-                enableRawImageCapture
-                        && disableJpegWithRaw
-                        && camera.supportedPhotoOutputFormats.contains(
-                    PhotoOutputFormat.RAW
-                ) -> PhotoOutputFormat.RAW
+        val videoDynamicRange = preferencesRepository.videoDynamicRange.value.takeIf {
+            videoQualityInfo.supportedDynamicRanges.contains(it)
+        } ?: videoQualityInfo.supportedDynamicRanges.firstOrNull() ?: error(
+            "No video dynamic range supported by the camera"
+        )
 
-                enableRawImageCapture && camera.supportedPhotoOutputFormats.contains(
-                    PhotoOutputFormat.RAW_JPEG
-                ) -> PhotoOutputFormat.RAW_JPEG
-
-                usePhotoJpegUltraHdr && camera.supportedPhotoOutputFormats.contains(
-                    PhotoOutputFormat.JPEG_ULTRA_HDR
-                ) -> PhotoOutputFormat.JPEG_ULTRA_HDR
-
-                else -> PhotoOutputFormat.JPEG
-            }
-
-            CameraConfiguration.Photo(
-                camera = camera,
-                extensionMode = preferencesRepository.photoEffect.value,
-                camera2Options = buildPhotoCamera2Options(camera, photoCaptureMode),
-                photoCaptureMode = photoCaptureMode,
-                photoAspectRatio = preferencesRepository.photoAspectRatio.value,
-                enableHighResolution = overlaysRepository.enableHighResolution,
-                photoOutputFormat = photoOutputFormat,
-            )
-        }
-
-        CameraMode.VIDEO -> {
-            val videoQuality = preferencesRepository.videoQuality.value.takeIf {
-                camera.supportedVideoQualities.contains(it)
-            } ?: camera.supportedVideoQualities.keys.firstOrNull() ?: error(
-                "Camera ${camera.cameraId} does not support any video quality"
-            )
-
-            val videoQualityInfo = camera.supportedVideoQualities[videoQuality] ?: error(
-                "Camera ${camera.cameraId} does not support video quality $videoQuality"
-            )
-
-            val videoFrameRate = preferencesRepository.videoFrameRate.value.takeIf {
-                videoQualityInfo.supportedFrameRates.contains(it)
-            } ?: videoQualityInfo.supportedFrameRates.firstOrNull()
-
-            val videoDynamicRange = preferencesRepository.videoDynamicRange.value.takeIf {
-                videoQualityInfo.supportedDynamicRanges.contains(it)
-            } ?: videoQualityInfo.supportedDynamicRanges.firstOrNull() ?: error(
-                "No video dynamic range supported by the camera"
-            )
-
-            CameraConfiguration.Video(
-                camera = camera,
-                camera2Options = buildVideoCamera2Options(camera),
-                videoQuality = videoQuality,
-                videoFrameRate = videoFrameRate,
-                videoDynamicRange = videoDynamicRange,
-                videoMirrorMode = preferencesRepository.videoMirrorMode.value,
-                enableVideoStabilization = preferencesRepository.videoStabilization.value,
-            )
-        }
-
-        CameraMode.QR -> CameraConfiguration.Qr(
+        return CameraConfiguration(
             camera = camera,
+            camera2Options = buildCamera2Options(camera),
+            videoQuality = videoQuality,
+            videoFrameRate = videoFrameRate,
+            videoDynamicRange = videoDynamicRange,
+            videoMirrorMode = preferencesRepository.videoMirrorMode.value,
+            enableVideoStabilization = preferencesRepository.videoStabilization.value,
         )
     }
 
-    @androidx.annotation.OptIn(ExperimentalZeroShutterLag::class)
-    private fun buildPhotoCamera2Options(
-        camera: Camera,
-        photoCaptureMode: Int,
-    ) = CameraConfiguration.Camera2Options(
-        edgeMode = preferencesRepository.edgeMode.value?.takeIf {
-            camera.supportedEdgeModes.contains(it) && when (
-                photoCaptureMode
-            ) {
-                ImageCapture.CAPTURE_MODE_ZERO_SHUTTER_LAG ->
-                    EdgeMode.ALLOWED_MODES_ON_ZSL.contains(it)
-
-                else -> true
-            }
-        },
-        noiseReductionMode = preferencesRepository.noiseReductionMode.value?.takeIf {
-            camera.supportedNoiseReductionModes.contains(it) && when (
-                photoCaptureMode
-            ) {
-                ImageCapture.CAPTURE_MODE_ZERO_SHUTTER_LAG ->
-                    NoiseReductionMode.ALLOWED_MODES_ON_ZSL.contains(it)
-
-                else -> true
-            }
-        },
-        shadingMode = preferencesRepository.shadingMode.value?.takeIf {
-            camera.supportedShadingModes.contains(it) && when (
-                photoCaptureMode
-            ) {
-                ImageCapture.CAPTURE_MODE_ZERO_SHUTTER_LAG ->
-                    ShadingMode.ALLOWED_MODES_ON_ZSL.contains(it)
-
-                else -> true
-            }
-        },
-        colorCorrectionAberrationMode = preferencesRepository.colorCorrectionAberrationMode.value?.takeIf {
-            camera.supportedColorCorrectionAberrationModes.contains(it) && when (
-                photoCaptureMode
-            ) {
-                ImageCapture.CAPTURE_MODE_ZERO_SHUTTER_LAG ->
-                    ColorCorrectionAberrationMode.ALLOWED_MODES_ON_ZSL.contains(it)
-
-                else -> true
-            }
-        },
-        distortionCorrectionMode = preferencesRepository.distortionCorrectionMode.value?.takeIf {
-            camera.supportedDistortionCorrectionModes.contains(it) && when (
-                photoCaptureMode
-            ) {
-                ImageCapture.CAPTURE_MODE_ZERO_SHUTTER_LAG ->
-                    DistortionCorrectionMode.ALLOWED_MODES_ON_ZSL.contains(it)
-
-                else -> true
-            }
-        },
-        hotPixelMode = preferencesRepository.hotPixelMode.value?.takeIf {
-            camera.supportedHotPixelModes.contains(it) && when (
-                photoCaptureMode
-            ) {
-                ImageCapture.CAPTURE_MODE_ZERO_SHUTTER_LAG ->
-                    HotPixelMode.ALLOWED_MODES_ON_ZSL.contains(it)
-
-                else -> true
-            }
-        },
-    )
-
-    @androidx.annotation.OptIn(ExperimentalZeroShutterLag::class)
-    private fun buildVideoCamera2Options(
+    private fun buildCamera2Options(
         camera: Camera,
     ) = CameraConfiguration.Camera2Options(
         edgeMode = preferencesRepository.edgeMode.value?.takeIf {
@@ -1895,8 +1209,8 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      * @param block A block that will be executed with the current [CameraConfiguration] and should
      *   return a new one.
      */
-    private inline fun <reified T : CameraConfiguration> updateConfiguration(
-        block: (T) -> CameraConfiguration,
+    private inline fun updateConfiguration(
+        block: (CameraConfiguration) -> CameraConfiguration,
     ): Boolean {
         if (!canRestartCamera()) {
             return false
@@ -1911,13 +1225,9 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
                 "Camera configuration is null"
             )
 
-            T::class.safeCast(currentCameraConfiguration)?.let {
-                val newCameraConfiguration = block(it)
+            _cameraConfiguration.value = block(currentCameraConfiguration)
 
-                _cameraConfiguration.value = newCameraConfiguration
-
-                true
-            } ?: false
+            true
         } finally {
             rebindMutex.unlock()
         }
@@ -1925,8 +1235,6 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
 
     companion object {
         private val LOG_TAG = CameraViewModel::class.simpleName!!
-
-        private const val SINGLE_CAPTURE_PHOTO_BUFFER_INITIAL_SIZE_BYTES = 8 * 1024 * 1024 // 8 MiB
 
         private val cameraFacingComparator = Comparator.comparingInt<CameraFacing> {
             when (it) {
@@ -1936,12 +1244,5 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
                 CameraFacing.EXTERNAL -> 2
             }
         }
-
-        private val RAW_FORMATS = listOf(
-            ImageFormat.RAW10,
-            ImageFormat.RAW12,
-            ImageFormat.RAW_SENSOR,
-            ImageFormat.RAW_PRIVATE,
-        )
     }
 }

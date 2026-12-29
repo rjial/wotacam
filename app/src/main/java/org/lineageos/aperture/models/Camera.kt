@@ -17,14 +17,10 @@ import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.CameraState
 import androidx.camera.core.ExperimentalLensFacing
-import androidx.camera.core.ExperimentalZeroShutterLag
-import androidx.camera.core.ImageCapture
-import androidx.camera.extensions.ExtensionsManager
 import androidx.camera.video.Quality
 import androidx.camera.video.Recorder
 import androidx.core.util.toClosedRange
 import androidx.lifecycle.asFlow
-import org.lineageos.aperture.ext.getSupportedModes
 import org.lineageos.aperture.repositories.OverlaysRepository
 import org.lineageos.aperture.wotagei.WotageiCapabilities
 import java.util.SortedMap
@@ -36,13 +32,11 @@ import kotlin.reflect.safeCast
 @OptIn(
     ExperimentalCamera2Interop::class,
     ExperimentalLensFacing::class,
-    ExperimentalZeroShutterLag::class,
 )
 class Camera private constructor(
     cameraInfo: CameraInfo,
     val logicalZoomRatios: SortedMap<Float, Float>,
     additionalVideoFrameRates: Map<Quality, Map<FrameRate, Boolean>>,
-    val supportedExtensionModes: Set<Int>,
 ) {
     /**
      * The [androidx.camera.core.CameraSelector] for this camera.
@@ -74,18 +68,6 @@ class Camera private constructor(
         cameraInfo.exposureState.exposureCompensationRange.toClosedRange<Int>()
 
     val intrinsicZoomRatio = cameraInfo.intrinsicZoomRatio
-
-    private val imageCaptureCapabilities = ImageCapture.getImageCaptureCapabilities(cameraInfo)
-
-    val supportedPhotoOutputFormats = imageCaptureCapabilities.supportedOutputFormats.map {
-        when (it) {
-            ImageCapture.OUTPUT_FORMAT_JPEG -> PhotoOutputFormat.JPEG
-            ImageCapture.OUTPUT_FORMAT_JPEG_ULTRA_HDR -> PhotoOutputFormat.JPEG_ULTRA_HDR
-            ImageCapture.OUTPUT_FORMAT_RAW -> PhotoOutputFormat.RAW
-            ImageCapture.OUTPUT_FORMAT_RAW_JPEG -> PhotoOutputFormat.RAW_JPEG
-            else -> error("Unknown CameraX output format $it")
-        }
-    }
 
     private val supportedVideoFrameRates = cameraInfo.supportedFrameRateRanges.mapNotNull {
         FrameRate.fromRange(it.toClosedRange())
@@ -143,8 +125,6 @@ class Camera private constructor(
             add(VideoStabilizationMode.ON_PREVIEW)
         }
     }
-
-    val supportsZsl = cameraInfo.isZslSupported
 
     val wotageiCapabilities = WotageiCapabilities.from(camera2CameraInfo)
 
@@ -241,19 +221,12 @@ class Camera private constructor(
 
     /**
      * The supported flash modes of this camera.
-     * Keep in mind that support also depends on the camera mode used.
      */
     val supportedFlashModes = buildSet {
         add(FlashMode.OFF)
 
         if (cameraInfo.hasFlashUnit()) {
-            add(FlashMode.AUTO)
-            add(FlashMode.ON)
             add(FlashMode.TORCH)
-        }
-
-        if (cameraFacing == CameraFacing.FRONT) {
-            add(FlashMode.SCREEN)
         }
     }
 
@@ -263,16 +236,10 @@ class Camera private constructor(
 
     override fun hashCode() = this::class.qualifiedName.hashCode() + cameraId.hashCode()
 
-    fun supportsExtensionMode(extensionMode: Int): Boolean {
-        return supportedExtensionModes.contains(extensionMode)
-    }
-
-    fun supportsCameraMode(cameraMode: CameraMode): Boolean {
-        return when (cameraMode) {
-            CameraMode.VIDEO -> supportedVideoQualities.isNotEmpty()
-            else -> true
-        }
-    }
+    /**
+     * Whether this camera can record videos.
+     */
+    val supportsVideo = supportedVideoQualities.isNotEmpty()
 
     private inline fun <T : Enum<T>> Camera2CameraInfo.getAndMapCameraCharacteristics(
         key: CameraCharacteristics.Key<IntArray>,
@@ -284,7 +251,6 @@ class Camera private constructor(
     companion object {
         fun fromCameraX(
             cameraXCameraInfo: CameraInfo,
-            extensionsManager: ExtensionsManager,
             overlaysRepository: OverlaysRepository,
         ): Camera {
             val cameraId = Camera2CameraInfo.from(cameraXCameraInfo).cameraId
@@ -297,15 +263,11 @@ class Camera private constructor(
             }.toSortedMap()
             val additionalVideoFrameRates =
                 overlaysRepository.additionalVideoConfigurations[cameraId].orEmpty()
-            val supportedExtensionModes = extensionsManager.getSupportedModes(
-                cameraXCameraInfo.cameraSelector
-            )
 
             return Camera(
                 cameraXCameraInfo,
                 logicalZoomRatios,
                 additionalVideoFrameRates,
-                supportedExtensionModes,
             )
         }
     }

@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.ui.views
@@ -67,13 +69,6 @@ class IslandView @JvmOverloads constructor(
                         is IslandItem.LowBattery -> when (item.isCharging) {
                             true -> R.drawable.ic_battery_charging_20
                             false -> R.drawable.ic_battery_1_bar
-                        }
-
-                        is IslandItem.PhotoJpegUltraHdr -> R.drawable.ic_hdr_on
-
-                        is IslandItem.PhotoRawEnabled -> when (item.withJpeg) {
-                            true -> R.drawable.ic_image_add_raw_on
-                            false -> R.drawable.ic_raw_on
                         }
 
                         is IslandItem.VideoMicMuted -> R.drawable.ic_mic_off

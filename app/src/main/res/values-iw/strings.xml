@@ -2,6 +2,8 @@
 <!--
      SPDX-FileCopyrightText: The LineageOS Project
      SPDX-License-Identifier: Apache-2.0
+
+     Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">מצלמה</string>
@@ -11,8 +13,6 @@
     <string name="flash_button_description">מצב מבזק</string>
     <string name="flip_camera_button_description">החלפת מצלמה</string>
     <string name="gallery_button_description">גלריה</string>
-    <string name="google_lens_button_description">פתיחת Google Lens</string>
-    <string name="image_view_description">תצוגה מקדימה של תמונה</string>
     <string name="pro_button_description">הגדרות למתקדמים</string>
     <string name="shutter_button_description">צמצם</string>
     <string name="video_recording_state_button_description">עצירה/המשך הקלטת וידאו</string>
@@ -21,10 +21,6 @@
     <string name="timer_10">טיימר 10 שניות</string>
     <string name="video_framerate_auto">אוטמטי FPS</string>
     <string name="video_framerate_value"><xliff:g example="60" id="fps">%d</xliff:g> FPS</string>
-    <string name="effect_none">ללא</string>
-    <string name="effect_night">לילה</string>
-    <string name="effect_face_retouch">ריטוש פנים</string>
-    <string name="effect_auto">אוטומטי</string>
     <string name="grid_off">כיבוי רשת</string>
     <string name="grid_on_3">רשת 3x3</string>
     <string name="grid_on_4">רשת 4x4</string>
@@ -34,42 +30,8 @@
     <string name="settings">הגדרות</string>
     <string name="app_permissions_toast">לא נתנו הרשאות על ידי המשתמש</string>
     <string name="camcorder_unsupported_toast">אין מצלמה שתומכת בהקלטת וידאו</string>
-    <string name="qr_copy_description">העתקה ללוח</string>
-    <string name="qr_icon_description">סמליל</string>
-    <string name="qr_share_description">שיתוף</string>
-    <string name="qr_share_with_action">שיתוף עם</string>
-    <string name="qr_no_app_available_for_action">אין יישום זמין לטיפול בפעולה זו</string>
-    <string name="qr_address_title">הוספת איש קשר</string>
-    <string name="qr_address_content_description">הוספת איש קשר</string>
-    <string name="qr_calendar_title">הוספת אירוע ליומן</string>
-    <string name="qr_calendar_content_description">הוספת האירוע הזה ליומן</string>
-    <string name="qr_dpp_description">הגדרת מכשיר זה</string>
-    <string name="qr_email_title">שליחת דוא\"ל חדש</string>
-    <string name="qr_email_content_description">יצירת דוא\"ל חדש לדוא\"לים שצוינו</string>
-    <string name="qr_fido_title">שימוש במפתח גישה</string>
-    <string name="qr_fido_content_description">טיפול בקוד FIDO QR</string>
-    <string name="qr_geo_title">פתיחת מיקום זה</string>
-    <string name="qr_geo_content_description">פתיחת מיקום זה</string>
-    <string name="qr_isbn_title">חיפוש ה-ISBN הזה</string>
-    <string name="qr_isbn_content_description">חיפוש ה-ISBN הזה ב- isbnsearch.org</string>
-    <string name="qr_product_title">חיפוש מוצר</string>
-    <string name="qr_product_content_description">חיפוש ברקוד מזהה המוצר הזה</string>
-    <string name="qr_sms_title">שליחת SMS חדש</string>
-    <string name="qr_sms_content_description">שליחת SMS חדש לנמענים שצוינו</string>
-    <string name="qr_tel_title">התקשרות למספר טלפון</string>
-    <string name="qr_tel_content_description">התקשרות למספר טלפון</string>
-    <string name="qr_text">טקסט</string>
-    <string name="qr_upi_title">בחירת יישום לתשלום</string>
-    <string name="qr_upi_content_description">פתיחת קישור UPI זה, ביישום המתאים. באם נתמך</string>
-    <string name="qr_uri_title">פתיחת קישור</string>
-    <string name="qr_uri_content_description">פתיחת קישור זה ביישום המתאים, באם נתמך</string>
-    <string name="qr_vin_title">חיפוש VIN</string>
-    <string name="qr_vin_content_description">איתור מספר זיהוי רכב (VIN) זה</string>
-    <string name="qr_wifi_title">התחברות לרשת Wi-Fi זו</string>
-    <string name="qr_wifi_content_description">הוספת רשת Wi-Fi זו לרשימת הרשתות המוכרות וחיבור המכשיר אליה</string>
     <string name="title_activity_settings">הגדרות</string>
     <string name="general_header">כללי</string>
-    <string name="photos_header">תמונות</string>
     <string name="video_header">וידאו</string>
     <string name="advanced_header">מתקדם</string>
     <string name="bright_screen_title">בהירות מסך</string>
@@ -94,24 +56,10 @@
     <string name="zoom_buttons_action_title">פעולת לחצני הזום</string>
     <string name="zoom_buttons_invert_title">היפוך פעולת לחצני הזום</string>
     <string name="zoom_buttons_invert_summary">היפוך התנהגות פעולת ההגדלה וההקטנה</string>
-    <string name="photo_capture_mode_title">מצב לכידה</string>
-    <string name="photo_capture_mode_maximize_quality">מקסום איכות</string>
-    <string name="photo_capture_mode_minimize_latency">מיזעור שיהוי</string>
-    <string name="enable_zsl_title">הפעלת ZSL כאשר זמין</string>
-    <string name="enable_zsl_summary">שימוש במצב אפס עיכוב בצמצם (Zero-Shutter Lag) כשהמצלמה תומכת בכך. במצב זה אפקטים של תמונה מושבתים. לתשמת ליבך: מצב זה נמצא בשלב ניסיוני.</string>
-    <string name="use_photo_jpeg_ultra_hdr_title">שמירת תמונות כ‑JPEG Ultra HDR</string>
-    <string name="use_photo_jpeg_ultra_hdr_summary">שמירת תמונות כ‑JPEG Ultra HDR כאשר זמין כדי לשפר תמונות HDR</string>
-    <string name="enable_raw_image_capture_title">הפעלת צילום RAW</string>
-    <string name="enable_raw_image_capture_summary">הפעלת צילום RAW. לא ניתן לשמור תמונות כ‑JPEG Ultra HDR כאשר צילום RAW מופעל</string>
-    <string name="disable_jpeg_with_raw_title">השבתת JPEG יחד עם RAW</string>
-    <string name="disable_jpeg_with_raw_summary">השבתת צילום JPEG כאשר צילום RAW מופעל</string>
-    <string name="photo_ffc_mirror_title">היפוך תמונת מצלמה קדמית</string>
-    <string name="photo_ffc_mirror_summary">שמירת תמונות מהמצלמה הקדמית כפי שהן מופיעות בתצוגה המקדימה</string>
     <string name="video_stabilization_title">הפעלת ייצוב וידאו</string>
     <string name="video_stabilization_summary">כאשר זמין, יש להפעיל ייצוב וידאו להפחתת רעידות מצלמה במהלך ההקלטה</string>
     <string name="video_mirror_mode_title">הפעלת שיקוף וידאו</string>
     <string name="processing_title">מעבד</string>
-    <string name="processing_info">במצב צילום כאשר נעשה שימוש במצב ZSL יילקחו בחשבון רק הערכים ברירת מחדל וכבוי. במצב וידאו יילקחו בחשבון רק הערכים ברירת מחדל כבוי ומהיר.</string>
     <string name="edge_mode_title">שיפור חדות</string>
     <string name="edge_mode_summary">שיפור קצוות משפר את החדות והפרטים בתמונה המצולמת.</string>
     <string name="edge_mode_default">ברירת מחדל</string>
@@ -149,10 +97,7 @@
     <string name="hot_pixel_mode_off">כבוי</string>
     <string name="hot_pixel_mode_fast">מהיר</string>
     <string name="hot_pixel_mode_high_quality">איכות גבוהה</string>
-    <string name="shortcut_selfie">צילום סלפי</string>
     <string name="shortcut_video">צילום וידאו</string>
-    <string name="shortcut_qr">סריקת ברקוד</string>
-    <string name="location_permission_dialog_title">הוספת מיקום לתמונות ולווידאו</string>
     <string name="location_permission_dialog_description">יצירת מפת זיכרונות באמצעות הכללת נתוני מיקום בכל צילום.</string>
     <string name="location_permission_dialog_later">אחר כך</string>
     <string name="location_permission_dialog_turn_on">הפעלה</string>
@@ -177,10 +122,6 @@
     <string name="thermal_status_critical">האטה תרמית קריטית. ייתכן שהיישום ייסגר בקרוב.</string>
     <string name="thermal_status_emergency">האטת חירום תרמית. היישום ייסגר כעת.</string>
     <string name="thermal_status_shutdown">כיבוי עקב האטה תרמית קריטית. המכשיר יכבה.</string>
-    <string name="force_torch_help">במצב תמונה, ניתן ללחוץ לחיצה ארוכה על לחצן המבזק כדי לעבור למצב פנס.</string>
-    <string name="camera_mode_photo">תמונה</string>
-    <string name="camera_mode_video">סרטון</string>
-    <string name="camera_mode_qr">סריקה</string>
     <string name="video_mirror_mode_off">כבוי</string>
     <string name="video_mirror_mode_on">מופעל</string>
     <string name="video_mirror_mode_on_ffc_only">מצלמה קדמית בלבד</string>

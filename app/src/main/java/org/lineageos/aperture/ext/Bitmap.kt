@@ -1,13 +1,13 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.ext
 
 import android.graphics.Bitmap
-import androidx.core.graphics.scale
-import org.lineageos.aperture.models.Transform
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -265,38 +265,4 @@ internal fun Bitmap.stackBlur(radius: Int): Bitmap {
     bitmap.setPixels(pix, 0, width, 0, 0, width, height)
 
     return bitmap
-}
-
-internal fun Bitmap.transform(transform: Transform): Bitmap {
-    if (transform == Transform.DEFAULT) {
-        // nothing more to do
-        return this
-    }
-    return Bitmap.createBitmap(this, 0, 0, width, height, transform.toMatrix(), true)
-}
-
-internal fun Bitmap.scale(maxSideLen: Int): Bitmap {
-    val aspectRatio = width.toFloat() / height
-    val newWidth: Int
-    val newHeight: Int
-    if (aspectRatio > 1) {
-        newWidth = min(width, maxSideLen)
-        newHeight = if (newWidth == width) {
-            height
-        } else {
-            (newWidth.toFloat() / aspectRatio).toInt()
-        }
-    } else {
-        newHeight = min(height, maxSideLen)
-        newWidth = if (newHeight == height) {
-            width
-        } else {
-            (newHeight * aspectRatio).toInt()
-        }
-    }
-    return if (width == newWidth) {
-        this
-    } else {
-        scale(newWidth, newHeight)
-    }
 }

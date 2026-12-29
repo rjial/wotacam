@@ -11,7 +11,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.lineageos.aperture.models.GridMode
 
 class WotageiSettingsTest {
     private val fullCamera = WotageiCapabilities.create(
@@ -88,16 +87,108 @@ class WotageiSettingsTest {
     }
 
     @Test
-    fun gridsHaveTheRightLanes() {
-        assertNull(WotageiGrid.of(GridMode.ON_3, 5))
-        assertEquals(listOf(0.5f), WotageiGrid.of(GridMode.DUO, 5)!!.vertical)
-        assertEquals(listOf(0.5f), WotageiGrid.of(GridMode.DUO, 5)!!.horizontal)
-        assertEquals(listOf(1 / 3f, 2 / 3f), WotageiGrid.of(GridMode.TRIO, 5)!!.vertical)
-        assertTrue(WotageiGrid.of(GridMode.TRIO, 5)!!.centerMarker)
-        assertEquals(listOf(0.25f, 0.5f, 0.75f), WotageiGrid.of(GridMode.GROUP, 5)!!.vertical)
-        assertTrue(WotageiGrid.of(GridMode.GROUP, 5)!!.safeMargin > 0f)
-        assertEquals(5, WotageiGrid.of(GridMode.CUSTOM_LANES, 6)!!.vertical.size)
-        assertEquals(1, WotageiGrid.of(GridMode.CUSTOM_LANES, 0)!!.vertical.size)
+    fun playersAreSpreadAroundTheCenter() {
+        assertEquals(listOf(0.5f), WotageiPlayers.positions(1, 0.5f))
+        assertEquals(
+            listOf(0.25f, 0.375f, 0.5f, 0.625f, 0.75f),
+            WotageiPlayers.positions(5, 0.5f),
+        )
+        assertEquals(listOf(0f, 1f), WotageiPlayers.positions(2, 1f))
+    }
+
+    @Test
+    fun focusStepsRoundTrip() {
+        for (step in 0..WotageiFocus.STEPS) {
+            assertEquals(step, WotageiFocus.toStep(WotageiFocus.fromStep(step, 10f), 10f))
+        }
+        assertEquals(10f, WotageiFocus.fromStep(0, 10f))
+        assertEquals(0f, WotageiFocus.fromStep(WotageiFocus.STEPS, 10f))
+    }
+
+    @Test
+    fun whiteBalanceStepsRoundTrip() {
+        for (step in 0..WotageiWhiteBalance.STEPS) {
+            assertEquals(
+                step, WotageiWhiteBalance.toStep(WotageiWhiteBalance.fromStep(step))
+            )
+        }
+        assertEquals(2500, WotageiWhiteBalance.fromStep(0))
+        assertEquals(10000, WotageiWhiteBalance.fromStep(WotageiWhiteBalance.STEPS))
+        assertEquals(
+            WotageiWhiteBalance.STEPS / 2, WotageiWhiteBalance.toStep(WotageiWhiteBalance.DEFAULT)
+        )
+    }
+
+    @Test
+    fun whiteBalanceFallsBackToTheClosestPreset() {
+        val modes = setOf(
+            CameraMetadata.CONTROL_AWB_MODE_INCANDESCENT,
+            CameraMetadata.CONTROL_AWB_MODE_DAYLIGHT,
+        )
+
+        assertEquals(
+            CameraMetadata.CONTROL_AWB_MODE_INCANDESCENT,
+            WotageiWhiteBalance.closestPreset(2500, modes),
+        )
+        assertEquals(
+            CameraMetadata.CONTROL_AWB_MODE_DAYLIGHT,
+            WotageiWhiteBalance.closestPreset(10000, modes),
+        )
+        assertNull(WotageiWhiteBalance.closestPreset(4000, setOf()))
+    }
+
+    @Test
+    fun colorCorrectionKeepsWhiteWhiteAndWarmsUp() {
+        // The back camera of a Samsung Galaxy A52s
+        fun matrix(vararg values: Int) = FloatArray(9) { values[it] / 1024f }
+        val calibration = WotageiColorCalibration(
+            listOf(
+                WotageiColorCalibration.Illuminant(
+                    kelvin = 6500,
+                    xyzToSensor = matrix(687, -59, -59, -667, 1492, 153, -255, 457, 437),
+                    sensorToXyz = matrix(872, 56, 59, 379, 792, -147, 79, -607, 1373),
+                ),
+                WotageiColorCalibration.Illuminant(
+                    kelvin = 2856,
+                    xyzToSensor = matrix(1137, -323, 157, -463, 1371, 453, -42, 154, 726),
+                    sensorToXyz = matrix(828, 121, 39, 256, 959, -191, -15, -492, 1352),
+                ),
+            )
+        )
+
+        for (kelvin in listOf(2500, 4000, 6500, 10000)) {
+            val correction = calibration.correctionFor(kelvin)
+            assertEquals(1f, correction.gains.min(), 0.001f)
+            assertTrue(correction.gains.all { it in 1f..5f })
+
+            // White balanced white has to stay white
+            for (row in 0..2) {
+                val sum = (0..2).map { correction.transform[row * 3 + it] }.sum()
+                assertEquals(1f, sum, 0.05f)
+            }
+        }
+
+        val redToBlue = listOf(2500, 4000, 6500, 10000).map {
+            val (red, _, blue) = calibration.correctionFor(it).gains
+            red / blue
+        }
+        assertEquals(redToBlue.sorted(), redToBlue)
+    }
+
+    @Test
+    fun manualFocusNeedsAMovableLens() {
+        fun focusOf(minimumFocusDistance: Float) = WotageiCapabilities.create(
+            aeModes = null,
+            awbModes = null,
+            sensorIsoRange = null,
+            sensorExposureTimeRange = null,
+            fpsRanges = listOf(),
+            afModes = intArrayOf(CameraMetadata.CONTROL_AF_MODE_OFF),
+            minimumFocusDistance = minimumFocusDistance,
+        ).minimumFocusDistance
+
+        assertEquals(10f, focusOf(10f))
+        assertNull(focusOf(0f))
     }
 
     @Test

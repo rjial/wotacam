@@ -1,5 +1,7 @@
 # SPDX-FileCopyrightText: The LineageOS Project
 # SPDX-License-Identifier: Apache-2.0
+#
+# Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
 
 # Add project specific ProGuard rules here.
 # You can control the set of applied configuration files using the
@@ -25,6 +27,3 @@
 
 # Any class extending SettingsFragment can be referenced in XML.
 -keep class ** extends org.lineageos.aperture.SettingsActivity$SettingsFragment
-
-# Suppress warnings for the dynamically loaded camera extensions library
--dontwarn androidx.camera.extensions.impl.advanced.**

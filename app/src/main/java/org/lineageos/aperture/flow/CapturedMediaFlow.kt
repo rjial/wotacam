@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.flow
@@ -32,12 +34,10 @@ class CapturedMediaFlow(private val context: Context) : QueryFlow<Uri> {
         ),
         arrayOf(
             MediaStore.Files.FileColumns._ID,
-            MediaStore.Files.FileColumns.MEDIA_TYPE,
         ),
         bundleOf(
             ContentResolver.QUERY_ARG_SQL_SELECTION to listOfNotNull(
                 MediaStore.Files.FileColumns.MEDIA_TYPE `in` listOf(
-                    MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE,
                     MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO,
                 ),
                 MediaStore.Files.FileColumns.OWNER_PACKAGE_NAME eq Query.ARG,
@@ -53,23 +53,10 @@ class CapturedMediaFlow(private val context: Context) : QueryFlow<Uri> {
     override fun flowData() = flowCursor().mapEachRow(
         arrayOf(
             MediaStore.Files.FileColumns._ID,
-            MediaStore.Files.FileColumns.MEDIA_TYPE,
         )
     ) { it, indexCache ->
-        var i = 0
-
-        val id = it.getLong(indexCache[i++])
-
-        val externalContentUri = when (val mediaType = it.getInt(indexCache[i++])) {
-            MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE ->
-                MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-
-            MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO ->
-                MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-
-            else -> throw Exception("Invalid media type: $mediaType")
-        }
-
-        return@mapEachRow ContentUris.withAppendedId(externalContentUri, id)
+        ContentUris.withAppendedId(
+            MediaStore.Video.Media.EXTERNAL_CONTENT_URI, it.getLong(indexCache[0])
+        )
     }
 }

@@ -10,11 +10,14 @@ import android.net.Uri
 import android.text.format.DateUtils
 import android.view.View
 import android.widget.Button
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.PopupMenu
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
@@ -26,12 +29,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.lineageos.aperture.R
 import org.lineageos.aperture.ext.mapToRange
+import org.lineageos.aperture.ext.px
 import org.lineageos.aperture.ext.smoothRotate
-import org.lineageos.aperture.models.CameraMode
 import org.lineageos.aperture.models.CameraState
 import org.lineageos.aperture.models.GridMode
 import org.lineageos.aperture.models.Rotation
 import org.lineageos.aperture.viewmodels.CameraViewModel
+import kotlin.math.roundToInt
 
 /**
  * The wotagei controls on top of the viewfinder. Must be created together with the activity.
@@ -50,17 +54,28 @@ class WotageiHud(
 
     // Views
     private val audioButton by lazy { activity.findViewById<Button>(R.id.micButton) }
-    private val exposureLayout by lazy { activity.findViewById<View>(R.id.wotageiExposureLayout) }
-    private val exposureSeekBar by lazy { activity.findViewById<SeekBar>(R.id.wotageiExposureSeekBar) }
-    private val exposureTextView by lazy { activity.findViewById<TextView>(R.id.wotageiExposureTextView) }
-    private val lanesDecreaseButton by lazy { activity.findViewById<Button>(R.id.wotageiLanesDecreaseButton) }
-    private val lanesIncreaseButton by lazy { activity.findViewById<Button>(R.id.wotageiLanesIncreaseButton) }
-    private val lanesLayout by lazy { activity.findViewById<View>(R.id.wotageiLanesLayout) }
-    private val lanesTextView by lazy { activity.findViewById<TextView>(R.id.wotageiLanesTextView) }
+    private val gridButton by lazy { activity.findViewById<ImageButton>(R.id.wotageiGridButton) }
     private val modeButton by lazy { activity.findViewById<Button>(R.id.wotageiModeButton) }
     private val muxLayout by lazy { activity.findViewById<View>(R.id.wotageiMuxLayout) }
     private val muxProgressIndicator by lazy { activity.findViewById<LinearProgressIndicator>(R.id.wotageiMuxProgressIndicator) }
     private val presetButton by lazy { activity.findViewById<Button>(R.id.wotageiPresetButton) }
+    private val playersDecreaseButton by lazy { activity.findViewById<ImageButton>(R.id.wotageiPlayersDecreaseButton) }
+    private val playersIncreaseButton by lazy { activity.findViewById<ImageButton>(R.id.wotageiPlayersIncreaseButton) }
+    private val toolButtons by lazy {
+        mapOf(
+            WotageiTool.EXPOSURE to R.id.wotageiExposureButton,
+            WotageiTool.COLOR to R.id.wotageiColorButton,
+            WotageiTool.FOCUS to R.id.wotageiFocusButton,
+            WotageiTool.PLAYERS to R.id.wotageiPlayersButton,
+        ).mapValues { activity.findViewById<ImageButton>(it.value) }
+    }
+    private val toolEndImageView by lazy { activity.findViewById<ImageView>(R.id.wotageiToolEndImageView) }
+    private val toolLayout by lazy { activity.findViewById<View>(R.id.wotageiToolLayout) }
+    private val toolResetButton by lazy { activity.findViewById<Button>(R.id.wotageiToolResetButton) }
+    private val toolSeekBar by lazy { activity.findViewById<SeekBar>(R.id.wotageiToolSeekBar) }
+    private val toolStartImageView by lazy { activity.findViewById<ImageView>(R.id.wotageiToolStartImageView) }
+    private val toolTextView by lazy { activity.findViewById<TextView>(R.id.wotageiToolTextView) }
+    private val toolValueLayout by lazy { activity.findViewById<View>(R.id.wotageiToolValueLayout) }
     private val trackButton by lazy { activity.findViewById<Button>(R.id.wotageiTrackButton) }
 
     private val importTrack = activity.registerForActivityResult(
@@ -72,18 +87,35 @@ class WotageiHud(
     private var trackDialog: WotageiTrackDialog? = null
 
     /**
-     * What the exposure slider does. Cameras without manual exposure get exposure compensation.
+     * What's shown for the open tool.
+     *
+     * @param onReset Go back to automatic, null if it already is or if there's no such thing
      */
-    private sealed interface Slider {
-        data class Iso(val range: IntRange, val exposure: WotageiExposure) : Slider
-        data class ExposureCompensation(val range: ClosedRange<Int>, val level: Float) : Slider
-    }
+    private class Slider(
+        @DrawableRes val startIcon: Int,
+        @DrawableRes val endIcon: Int,
+        val description: String,
+        val text: String,
+        val steps: Int,
+        val step: Int,
+        val isWarning: Boolean = false,
+        val onReset: (() -> Unit)? = null,
+        val onStepChanged: (Int) -> Unit,
+    )
 
     private var slider: Slider? = null
+    private var isDragging = false
 
     fun setup() {
         modeButton.setOnClickListener { wotagei.enabled.value = !wotagei.enabled.value }
         presetButton.setOnClickListener { showPresets() }
+        for ((tool, button) in toolButtons) {
+            button.setOnClickListener { wotagei.toggleTool(tool) }
+        }
+        toolResetButton.setOnClickListener { slider?.onReset?.invoke() }
+        playersDecreaseButton.setOnClickListener { wotagei.changePlayerCount(-1) }
+        playersIncreaseButton.setOnClickListener { wotagei.changePlayerCount(1) }
+        gridButton.setOnClickListener { viewModel.toggleGrid() }
         audioButton.setOnClickListener {
             // While recording the microphone can still be muted
             when (viewModel.cameraState.value) {
@@ -92,31 +124,21 @@ class WotageiHud(
             }
         }
         trackButton.setOnClickListener { showTrackDialog() }
-        lanesDecreaseButton.setOnClickListener { viewModel.changeWotageiGridLanes(-1) }
-        lanesIncreaseButton.setOnClickListener { viewModel.changeWotageiGridLanes(1) }
 
-        exposureSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        toolSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                if (!fromUser) {
-                    return
-                }
-
-                when (val slider = slider) {
-                    is Slider.Iso -> wotagei.setExposure(
-                        slider.exposure.copy(iso = WotageiIso.fromStep(progress, slider.range))
-                    )
-
-                    is Slider.ExposureCompensation -> viewModel.setExposureCompensationLevel(
-                        progress / seekBar.max.toFloat()
-                    )
-
-                    null -> {}
+                if (fromUser) {
+                    slider?.onStepChanged?.invoke(progress)
                 }
             }
 
-            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStartTrackingTouch(seekBar: SeekBar) {
+                isDragging = true
+            }
 
-            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {
+                isDragging = false
+            }
         })
     }
 
@@ -127,22 +149,44 @@ class WotageiHud(
         launch {
             combine(
                 viewModel.camera,
-                viewModel.cameraMode,
-                wotagei.exposure,
                 viewModel.exposureCompensationRangeToLevel,
-            ) { camera, cameraMode, exposure, (range, level) ->
+                combine(wotagei.tool, wotagei.exposure, ::Pair),
+                combine(wotagei.whiteBalance, wotagei.focusDistance, ::Pair),
+                combine(wotagei.playerCount, wotagei.playerSpacing, ::Pair),
+            ) { camera, (range, level), (tool, exposure), (kelvin, distance), (count, spacing) ->
                 val capabilities = camera.wotageiCapabilities
-                val isoRange = capabilities.isoRange
 
-                when {
-                    cameraMode != CameraMode.VIDEO || exposure == null -> null
-                    capabilities.supportsManualExposure && isoRange != null -> Slider.Iso(
-                        isoRange, exposure
-                    )
+                toolButtons.getValue(WotageiTool.COLOR).isEnabled =
+                    exposure != null && capabilities.supportsWhiteBalance
+                toolButtons.getValue(WotageiTool.FOCUS).isEnabled =
+                    capabilities.minimumFocusDistance != null
 
-                    else -> Slider.ExposureCompensation(range, level)
+                val slider = when (tool) {
+                    WotageiTool.EXPOSURE -> exposureSlider(capabilities, exposure, range, level)
+                    WotageiTool.COLOR -> colorSlider(kelvin)
+                    WotageiTool.FOCUS -> focusSlider(capabilities, distance)
+                    WotageiTool.PLAYERS -> playersSlider(count, spacing)
+                    null -> null
+                }.takeIf { tool != null && toolButtons.getValue(tool).isEnabled }
+
+                for ((key, button) in toolButtons) {
+                    button.isSelected = key == tool && slider != null
                 }
-            }.distinctUntilChanged().collect(::updateSlider)
+
+                val hasStepper = tool == WotageiTool.PLAYERS
+                playersDecreaseButton.isVisible = hasStepper
+                playersIncreaseButton.isVisible = hasStepper
+                playersDecreaseButton.isEnabled = count > WotageiPlayers.COUNT_RANGE.first
+                playersIncreaseButton.isEnabled = count < WotageiPlayers.COUNT_RANGE.last
+
+                slider
+            }.collect(::updateSlider)
+        }
+
+        launch {
+            viewModel.gridMode.collect { gridMode ->
+                gridButton.isSelected = gridMode != GridMode.OFF
+            }
         }
 
         launch {
@@ -156,10 +200,7 @@ class WotageiHud(
         }
 
         launch {
-            combine(viewModel.cameraMode, wotagei.exposure) { cameraMode, exposure ->
-                cameraMode to exposure
-            }.collect { (cameraMode, exposure) ->
-                modeButton.isVisible = cameraMode == CameraMode.VIDEO
+            wotagei.exposure.collect { exposure ->
                 modeButton.setText(
                     when (exposure) {
                         null -> R.string.wotagei_mode_off
@@ -168,7 +209,7 @@ class WotageiHud(
                 )
                 modeButton.isSelected = exposure != null
 
-                presetButton.isVisible = cameraMode == CameraMode.VIDEO && exposure != null
+                presetButton.isVisible = exposure != null
                 presetButton.setText(
                     exposure?.let(WotageiPreset::matching)?.shortLabel
                         ?: R.string.wotagei_preset_custom
@@ -205,13 +246,12 @@ class WotageiHud(
 
         launch {
             combine(
-                viewModel.cameraMode,
                 wotagei.audioMode,
                 wotagei.track,
                 viewModel.inSingleCaptureMode,
-            ) { cameraMode, audioMode, track, inSingleCaptureMode ->
-                trackButton.isVisible = cameraMode == CameraMode.VIDEO
-                        && audioMode == WotageiAudioMode.TRACK && !inSingleCaptureMode
+            ) { audioMode, track, inSingleCaptureMode ->
+                trackButton.isVisible = audioMode == WotageiAudioMode.TRACK
+                        && !inSingleCaptureMode
                 trackButton.text = track?.offsetMs?.let {
                     DateUtils.formatElapsedTime(it / 1000)
                 }
@@ -223,24 +263,6 @@ class WotageiHud(
                 for (button in listOf(modeButton, presetButton, trackButton)) {
                     button.isEnabled = cameraState == CameraState.IDLE
                 }
-            }
-        }
-
-        launch {
-            combine(viewModel.gridMode, viewModel.cameraState) { gridMode, cameraState ->
-                gridMode == GridMode.CUSTOM_LANES && cameraState == CameraState.IDLE
-            }.collect {
-                lanesLayout.isVisible = it
-            }
-        }
-
-        launch {
-            viewModel.wotageiGridLanes.collect { lanes ->
-                lanesTextView.text = activity.resources.getQuantityString(
-                    R.plurals.wotagei_lanes, lanes, lanes,
-                )
-                lanesDecreaseButton.isEnabled = lanes > WotageiGrid.CUSTOM_LANES_RANGE.first
-                lanesIncreaseButton.isEnabled = lanes < WotageiGrid.CUSTOM_LANES_RANGE.last
             }
         }
 
@@ -264,13 +286,22 @@ class WotageiHud(
     fun setScreenRotation(screenRotation: Rotation) {
         val compensationValue = screenRotation.compensationValue.toFloat()
 
-        for (view in listOf(
-            exposureTextView,
-            lanesDecreaseButton,
-            lanesTextView,
-            lanesIncreaseButton,
+        for (view in toolButtons.values + listOf(
+            gridButton,
+            playersDecreaseButton,
+            playersIncreaseButton,
+            toolEndImageView,
+            toolResetButton,
+            toolStartImageView,
+            toolTextView,
         )) {
             view.smoothRotate(compensationValue)
+        }
+
+        // The text is wider than tall
+        toolValueLayout.minimumHeight = when (screenRotation) {
+            Rotation.ROTATION_90, Rotation.ROTATION_270 -> 120.px
+            else -> 48.px
         }
     }
 
@@ -284,49 +315,126 @@ class WotageiHud(
     private fun updateSlider(slider: Slider?) {
         this.slider = slider
 
-        exposureLayout.isVisible = slider != null
+        toolLayout.isVisible = slider != null
 
-        when (slider) {
-            is Slider.Iso -> {
-                val iso = slider.exposure.iso.coerceIn(slider.range)
-                val isNoisy = iso > WotageiIso.NOISE_WARNING_THRESHOLD
-
-                exposureSeekBar.max = WotageiIso.STEPS
-                exposureSeekBar.progress = WotageiIso.toStep(iso, slider.range)
-                exposureTextView.text = activity.getString(
-                    when (isNoisy) {
-                        true -> R.string.wotagei_iso_noisy
-                        false -> R.string.wotagei_iso
-                    },
-                    iso,
-                )
-                exposureTextView.setTextColor(
-                    ContextCompat.getColor(
-                        activity,
-                        when (isNoisy) {
-                            true -> R.color.wotagei_accent
-                            false -> R.color.wotagei_text
-                        },
-                    )
-                )
-                exposureSeekBar.contentDescription = exposureTextView.text
-            }
-
-            is Slider.ExposureCompensation -> {
-                val steps = slider.range.endInclusive - slider.range.start
-                val ev = Int.mapToRange(slider.range, slider.level)
-
-                exposureSeekBar.max = steps
-                exposureSeekBar.progress = ev - slider.range.start
-                exposureTextView.text = activity.getString(R.string.wotagei_ev, ev)
-                exposureTextView.setTextColor(
-                    ContextCompat.getColor(activity, R.color.wotagei_text)
-                )
-                exposureSeekBar.contentDescription = exposureTextView.text
-            }
-
-            null -> {}
+        if (slider == null) {
+            return
         }
+
+        toolStartImageView.setImageResource(slider.startIcon)
+        toolEndImageView.setImageResource(slider.endIcon)
+        toolTextView.text = slider.text
+        toolTextView.setTextColor(
+            ContextCompat.getColor(
+                activity,
+                when (slider.isWarning) {
+                    true -> R.color.wotagei_accent
+                    false -> R.color.wotagei_text
+                },
+            )
+        )
+        toolResetButton.isVisible = slider.onReset != null
+
+        toolSeekBar.contentDescription = slider.description
+        // The finger is ahead of the settings, don't move the thumb back
+        if (!isDragging) {
+            toolSeekBar.max = slider.steps
+            toolSeekBar.progress = slider.step
+        }
+    }
+
+    /**
+     * Cameras without manual exposure, and the automatic mode, get exposure compensation.
+     */
+    private fun exposureSlider(
+        capabilities: WotageiCapabilities,
+        exposure: WotageiExposure?,
+        compensationRange: ClosedRange<Int>,
+        compensationLevel: Float,
+    ): Slider {
+        val isoRange = capabilities.isoRange
+
+        if (exposure == null || isoRange == null || !capabilities.supportsManualExposure) {
+            val steps = compensationRange.endInclusive - compensationRange.start
+            val ev = Int.mapToRange(compensationRange, compensationLevel)
+
+            return Slider(
+                startIcon = R.drawable.ic_wotagei_exposure_low,
+                endIcon = R.drawable.ic_wotagei_exposure,
+                description = activity.getString(R.string.wotagei_tool_exposure),
+                text = activity.getString(R.string.wotagei_ev, ev),
+                steps = steps,
+                step = ev - compensationRange.start,
+            ) {
+                viewModel.setExposureCompensationLevel(it / steps.coerceAtLeast(1).toFloat())
+            }
+        }
+
+        val iso = exposure.iso.coerceIn(isoRange)
+        val isNoisy = iso > WotageiIso.NOISE_WARNING_THRESHOLD
+
+        return Slider(
+            startIcon = R.drawable.ic_wotagei_exposure_low,
+            endIcon = R.drawable.ic_wotagei_exposure,
+            description = activity.getString(R.string.wotagei_tool_exposure),
+            text = activity.getString(
+                when (isNoisy) {
+                    true -> R.string.wotagei_iso_noisy
+                    false -> R.string.wotagei_iso
+                },
+                iso,
+            ),
+            steps = WotageiIso.STEPS,
+            step = WotageiIso.toStep(iso, isoRange),
+            isWarning = isNoisy,
+        ) {
+            wotagei.setExposure(exposure.copy(iso = WotageiIso.fromStep(it, isoRange)))
+        }
+    }
+
+    private fun colorSlider(kelvin: Int?) = Slider(
+        startIcon = R.drawable.ic_wotagei_cold,
+        endIcon = R.drawable.ic_wotagei_warm,
+        description = activity.getString(R.string.wotagei_tool_color),
+        text = activity.getString(R.string.wotagei_kelvin, kelvin ?: WotageiWhiteBalance.DEFAULT),
+        steps = WotageiWhiteBalance.STEPS,
+        step = WotageiWhiteBalance.toStep(kelvin ?: WotageiWhiteBalance.DEFAULT),
+        onReset = kelvin?.let { { wotagei.setWhiteBalance(null) } },
+    ) {
+        wotagei.setWhiteBalance(WotageiWhiteBalance.fromStep(it))
+    }
+
+    private fun focusSlider(capabilities: WotageiCapabilities, distance: Float?): Slider? {
+        val minimumDistance = capabilities.minimumFocusDistance ?: return null
+
+        return Slider(
+            startIcon = R.drawable.ic_wotagei_focus_near,
+            endIcon = R.drawable.ic_wotagei_focus_far,
+            description = activity.getString(R.string.wotagei_tool_focus),
+            text = when {
+                distance == null -> activity.getString(R.string.wotagei_focus_auto)
+                distance < WotageiFocus.INFINITY_THRESHOLD -> "∞"
+                else -> activity.getString(
+                    R.string.wotagei_focus_distance, "%.1f".format(1 / distance)
+                )
+            },
+            steps = WotageiFocus.STEPS,
+            step = WotageiFocus.toStep(distance ?: 0f, minimumDistance),
+            onReset = distance?.let { { wotagei.focusDistance.value = null } },
+        ) {
+            wotagei.focusDistance.value = WotageiFocus.fromStep(it, minimumDistance)
+        }
+    }
+
+    private fun playersSlider(count: Int, spacing: Float) = Slider(
+        startIcon = R.drawable.ic_wotagei_spacing_narrow,
+        endIcon = R.drawable.ic_wotagei_spacing_wide,
+        description = activity.getString(R.string.wotagei_spacing),
+        text = count.toString(),
+        steps = WotageiPlayers.SPACING_STEPS,
+        step = (spacing * WotageiPlayers.SPACING_STEPS).roundToInt(),
+    ) {
+        wotagei.setPlayerSpacing(it / WotageiPlayers.SPACING_STEPS.toFloat())
     }
 
     private fun showPresets() {

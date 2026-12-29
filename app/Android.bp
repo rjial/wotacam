@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: The LineageOS Project
 // SPDX-License-Identifier: Apache-2.0
 //
+// Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
+//
 
 package {
     default_applicable_licenses: ["Android-Apache-2.0"],
@@ -22,8 +24,6 @@ android_app {
     use_embedded_native_libs: true,
 
     required: [
-        "ApertureFrameworksBaseOverlay",
-        "ApertureLensLauncher",
         "initial-package-stopped-states-org.lineageos.aperture",
         "preinstalled-packages-org.lineageos.aperture",
     ],
@@ -34,14 +34,12 @@ android_app {
         "androidx.appcompat_appcompat",
         "Aperture_androidx.camera_camera-camera2",
         "Aperture_androidx.camera_camera-core",
-        "Aperture_androidx.camera_camera-extensions",
         "Aperture_androidx.camera_camera-lifecycle",
         "Aperture_androidx.camera_camera-video",
         "Aperture_androidx.camera_camera-view",
         "Aperture_androidx.camera.viewfinder_viewfinder-core",
         "androidx-constraintlayout_constraintlayout",
         "androidx.core_core-ktx",
-        "androidx.exifinterface_exifinterface",
         "androidx.lifecycle_lifecycle-runtime",
         "androidx.lifecycle_lifecycle-runtime-ktx",
         "androidx.lifecycle_lifecycle-viewmodel-ktx",
@@ -52,18 +50,8 @@ android_app {
         "androidx.recyclerview_recyclerview",
         "androidx.tracing_tracing",
         "com.google.android.material_material",
-        "Aperture_com.google.zxing_core",
-        "Aperture_io.coil-kt.coil3_coil",
-        "Aperture_io.coil-kt.coil3_coil-android",
-        "Aperture_io.coil-kt.coil3_coil-core-android",
-        "Aperture_io.coil-kt.coil3_coil-video",
-        "Aperture_io.github.zxing-cpp_android",
         "kotlin-stdlib",
         "kotlinx_coroutines_guava",
-    ],
-
-    optional_uses_libs: [
-        "androidx.camera.extensions.impl"
     ],
 
     optimize: {

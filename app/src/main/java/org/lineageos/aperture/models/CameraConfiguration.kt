@@ -1,19 +1,35 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.models
 
-import androidx.camera.core.AspectRatio
-import androidx.camera.extensions.ExtensionMode
 import androidx.camera.video.Quality
 
 /**
  * Camera configuration. Should only contain information about the session that can only be
  * configured at binding time.
+ *
+ * @param camera The [Camera] to use
+ * @param camera2Options The [Camera2Options] to use
+ * @param videoQuality The [Quality] to use
+ * @param videoFrameRate The [FrameRate] to use
+ * @param videoDynamicRange The [VideoDynamicRange] to use
+ * @param videoMirrorMode The [VideoMirrorMode] to use
+ * @param enableVideoStabilization Whether to enable video stabilization or not
  */
-sealed interface CameraConfiguration {
+data class CameraConfiguration(
+    val camera: Camera,
+    val camera2Options: Camera2Options,
+    val videoQuality: Quality,
+    val videoFrameRate: FrameRate?,
+    val videoDynamicRange: VideoDynamicRange,
+    val videoMirrorMode: VideoMirrorMode,
+    val enableVideoStabilization: Boolean,
+) {
     /**
      * Camera2 interop options.
      *
@@ -31,92 +47,12 @@ sealed interface CameraConfiguration {
         val colorCorrectionAberrationMode: ColorCorrectionAberrationMode?,
         val distortionCorrectionMode: DistortionCorrectionMode?,
         val hotPixelMode: HotPixelMode?,
-    ) {
-        companion object {
-            /**
-             * Default instance that will not alter Camera2 options.
-             */
-            val DEFAULT = Camera2Options(
-                edgeMode = null,
-                noiseReductionMode = null,
-                shadingMode = null,
-                colorCorrectionAberrationMode = null,
-                distortionCorrectionMode = null,
-                hotPixelMode = null,
-            )
-        }
-    }
+    )
 
     /**
-     * The [Camera] to use.
+     * The [VideoQualityInfo] of the selected [videoQuality].
      */
-    val camera: Camera
-
-    /**
-     * The [CameraMode] to use.
-     */
-    val cameraMode: CameraMode
-
-    /**
-     * The [ExtensionMode] to use.
-     */
-    val extensionMode: Int
-
-    /**
-     * The [Camera2Options] to use.
-     */
-    val camera2Options: Camera2Options
-
-    /**
-     * Photo mode configuration.
-     *
-     * @param photoAspectRatio The [AspectRatio.Ratio] to use
-     * @param enableHighResolution Whether to enable high resolution or not
-     * @param photoCaptureMode The `ImageCapture.CAPTURE_MODE_*` to use
-     * @param photoOutputFormat The [PhotoOutputFormat] to use
-     */
-    data class Photo(
-        override val camera: Camera,
-        override val extensionMode: Int,
-        override val camera2Options: Camera2Options,
-        val photoCaptureMode: Int,
-        val photoAspectRatio: Int,
-        val enableHighResolution: Boolean,
-        val photoOutputFormat: PhotoOutputFormat,
-    ) : CameraConfiguration {
-        override val cameraMode = CameraMode.PHOTO
-    }
-
-    /**
-     * Video mode configuration.
-     *
-     * @param videoQuality The [Quality] to use
-     * @param videoFrameRate The [FrameRate] to use
-     * @param videoDynamicRange The [VideoDynamicRange] to use
-     * @param videoMirrorMode The [VideoMirrorMode] to use
-     * @param enableVideoStabilization Whether to enable video stabilization or not
-     */
-    data class Video(
-        override val camera: Camera,
-        override val camera2Options: Camera2Options,
-        val videoQuality: Quality,
-        val videoFrameRate: FrameRate?,
-        val videoDynamicRange: VideoDynamicRange,
-        val videoMirrorMode: VideoMirrorMode,
-        val enableVideoStabilization: Boolean,
-    ) : CameraConfiguration {
-        override val cameraMode = CameraMode.VIDEO
-        override val extensionMode = ExtensionMode.NONE
-    }
-
-    /**
-     * QR mode configuration.
-     */
-    data class Qr(
-        override val camera: Camera,
-    ) : CameraConfiguration {
-        override val cameraMode = CameraMode.QR
-        override val extensionMode = ExtensionMode.NONE
-        override val camera2Options = Camera2Options.DEFAULT
-    }
+    val videoQualityInfo
+        get() = camera.supportedVideoQualities[videoQuality]
+            ?: error("Video quality not supported by the camera")
 }

@@ -4,20 +4,27 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <resources>
-    <!-- Dim on pure black, to not ruin night vision -->
-    <color name="wotagei_accent">#C8963C</color>
-    <color name="wotagei_text">#B3B3B3</color>
-    <color name="wotagei_disabled">#5C5C5C</color>
-    <color name="wotagei_outline">#3A3A3A</color>
+    <color name="wotagei_accent">#FFD60A</color>
+    <color name="wotagei_text">#FFFFFF</color>
+    <color name="wotagei_disabled">#80FFFFFF</color>
+    <color name="wotagei_outline">#40FFFFFF</color>
+    <color name="wotagei_record">#FF4245</color>
 
-    <style name="Theme.Aperture.Camera.WotageiStepperButton" parent="Theme.Aperture.Camera.SecondaryBarButton">
+    <!-- Icon buttons on top of the viewfinder -->
+    <style name="Theme.Aperture.Camera.WotageiIconButton" parent="">
         <item name="android:layout_width">48dp</item>
         <item name="android:layout_height">48dp</item>
-        <item name="android:minWidth">0dp</item>
-        <item name="android:minHeight">0dp</item>
-        <item name="android:padding">0dp</item>
-        <item name="android:textColor">@color/wotagei_button_content</item>
-        <item name="android:textSize">20sp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="tint">@color/wotagei_button_content</item>
+    </style>
+
+    <!-- Icons at both ends of the slider -->
+    <style name="Theme.Aperture.Camera.WotageiSliderIcon" parent="">
+        <item name="android:layout_width">20dp</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:importantForAccessibility">no</item>
     </style>
 
     <string name="wotagei_app_name" translatable="false">Wotagei Camera</string>
@@ -27,10 +34,21 @@
     <string name="wotagei_mode_off">AUTO</string>
     <string name="wotagei_manual_exposure_unsupported">This camera has no manual exposure. Use the EV slider to darken or brighten the video.</string>
 
-    <!-- Exposure slider -->
-    <string name="wotagei_iso">ISO\n%1$d</string>
-    <string name="wotagei_iso_noisy">ISO\n%1$d\nnoisy</string>
-    <string name="wotagei_ev">EV\n%1$+d</string>
+    <!-- Tools -->
+    <string name="wotagei_tool_exposure">Brightness</string>
+    <string name="wotagei_tool_color">Color temperature</string>
+    <string name="wotagei_tool_focus">Focus</string>
+    <string name="wotagei_tool_players">Player lines</string>
+    <string name="wotagei_iso">ISO %1$d</string>
+    <string name="wotagei_iso_noisy">ISO %1$d, noisy</string>
+    <string name="wotagei_ev">EV %1$+d</string>
+    <string name="wotagei_kelvin">%1$d K</string>
+    <string name="wotagei_focus_auto">Autofocus</string>
+    <string name="wotagei_focus_distance">%1$s m</string>
+    <string name="wotagei_reset">Auto</string>
+    <string name="wotagei_spacing">Space between players</string>
+    <string name="wotagei_players_decrease">Fewer players</string>
+    <string name="wotagei_players_increase">More players</string>
 
     <!-- Presets -->
     <string name="wotagei_preset_night_short">NIGHT</string>
@@ -65,17 +83,9 @@
     <string name="wotagei_mux_wait">Still adding the music, wait a moment</string>
     <string name="wotagei_mux_failed">Couldn\'t add the music. The original video is in your gallery.</string>
 
-    <!-- Grids -->
-    <string name="wotagei_grid_duo">GRID DUO</string>
-    <string name="wotagei_grid_trio">GRID TRIO</string>
-    <string name="wotagei_grid_group">GRID GROUP</string>
-    <string name="wotagei_grid_custom">GRID CUSTOM</string>
-    <plurals name="wotagei_lanes">
-        <item quantity="one">%1$d\nlane</item>
-        <item quantity="other">%1$d\nlanes</item>
-    </plurals>
-    <string name="wotagei_lanes_decrease">Fewer lanes</string>
-    <string name="wotagei_lanes_increase">More lanes</string>
+    <!-- Grid -->
+    <string name="wotagei_grid_toggle">Grid</string>
+    <string name="wotagei_grid_diagonal">Diagonal</string>
 
     <!-- Settings -->
     <string name="wotagei_header">Wotagei</string>

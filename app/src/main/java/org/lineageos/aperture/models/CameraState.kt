@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.models
@@ -10,7 +12,6 @@ enum class CameraState(
 ) {
     IDLE,
     COUNTDOWN,
-    TAKING_PHOTO,
     PRE_RECORDING_VIDEO,
     RECORDING_VIDEO(true),
     RECORDING_VIDEO_PAUSED(true),

@@ -20,7 +20,7 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:soundEffectsEnabled="false"
-        app:layout_constraintBottom_toTopOf="@+id/secondaryBottomBarLayout"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
@@ -77,7 +77,7 @@
         android:layout_marginBottom="12dp"
         android:visibility="gone"
         app:layout_constraintStart_toStartOf="@+id/viewFinder"
-        app:layout_constraintTop_toTopOf="@+id/viewFinder" />
+        app:layout_constraintTop_toBottomOf="@+id/topBarLayout" />
 
     <org.lineageos.aperture.ui.views.CountDownView
         android:id="@+id/countDownView"
@@ -88,6 +88,15 @@
         app:layout_constraintEnd_toEndOf="@+id/viewFinder"
         app:layout_constraintStart_toStartOf="@+id/viewFinder"
         app:layout_constraintTop_toTopOf="@+id/viewFinder" />
+
+    <!-- Keeps the white controls readable on a bright video -->
+    <View
+        android:layout_width="0dp"
+        android:layout_height="320dp"
+        android:background="@drawable/wotagei_controls_scrim"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
 
     <org.lineageos.aperture.ui.views.HorizontalSlider
         android:id="@+id/zoomLevel"
@@ -124,7 +133,7 @@
         layout="@layout/wotagei_hud"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        app:layout_constraintBottom_toTopOf="@+id/secondaryTopBarLayout"
+        app:layout_constraintBottom_toTopOf="@+id/primaryBarLayout"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
@@ -136,7 +145,7 @@
         android:fillViewport="true"
         android:scrollbars="none"
         android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@+id/secondaryBottomBarLayout"
+        app:layout_constraintTop_toBottomOf="@+id/topBarLayout"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
@@ -151,7 +160,7 @@
                 android:layout_width="16dp"
                 android:layout_height="match_parent" />
 
-            <!-- Wotagei settings, video mode only -->
+            <!-- Wotagei settings -->
             <Button
                 android:id="@+id/wotageiModeButton"
                 style="@style/Theme.Aperture.Camera.SecondaryTopBarButton"
@@ -180,20 +189,7 @@
                 tools:text="00:42"
                 tools:visibility="visible" />
 
-            <!-- Photo mode specific settings -->
-            <Button
-                android:id="@+id/aspectRatioButton"
-                style="@style/Theme.Aperture.Camera.SecondaryTopBarButton"
-                android:drawableTop="@drawable/ic_aspect_ratio"
-                android:text="@string/aspect_ratio_4_3" />
-
-            <Button
-                android:id="@+id/effectButton"
-                style="@style/Theme.Aperture.Camera.SecondaryTopBarButton"
-                android:drawableTop="@drawable/ic_blur_off"
-                android:text="@string/effect_none" />
-
-            <!-- Video mode specific settings -->
+            <!-- Video settings -->
             <Button
                 android:id="@+id/videoQualityButton"
                 style="@style/Theme.Aperture.Camera.SecondaryTopBarButton"
@@ -240,73 +236,80 @@
 
     </HorizontalScrollView>
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/secondaryBottomBarLayout"
+    <!-- Above the video on most phones -->
+    <FrameLayout
+        android:id="@+id/topBarLayout"
         android:layout_width="0dp"
-        android:layout_height="72dp"
-        app:layout_constraintBottom_toTopOf="@+id/primaryBarLayout"
+        android:layout_height="48dp"
+        android:paddingHorizontal="8dp"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
 
-        <com.google.android.material.divider.MaterialDivider
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_gravity="start"
+            android:orientation="horizontal">
 
-        <ImageButton
-            android:id="@+id/proButton"
-            style="@style/Theme.Aperture.Camera.SecondaryBottomBarButton"
-            android:layout_marginStart="40dp"
-            android:contentDescription="@string/pro_button_description"
-            android:scaleType="fitXY"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_pro_button" />
+            <ImageButton
+                android:id="@+id/proButton"
+                style="@style/Theme.Aperture.Camera.WotageiIconButton"
+                android:contentDescription="@string/pro_button_description"
+                app:srcCompat="@drawable/ic_wotagei_more" />
 
-        <ImageButton
-            android:id="@+id/googleLensButton"
-            style="@style/Theme.Aperture.Camera.SecondaryBottomBarButton"
-            android:layout_marginStart="40dp"
-            android:contentDescription="@string/google_lens_button_description"
-            android:src="@drawable/ic_google_lens"
-            android:visibility="gone"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:tint="@android:color/white" />
+            <ImageButton
+                android:id="@+id/flashButton"
+                style="@style/Theme.Aperture.Camera.WotageiIconButton"
+                android:contentDescription="@string/flash_button_description"
+                app:srcCompat="@drawable/ic_flash_off" />
 
-        <org.lineageos.aperture.ui.views.LensSelectorLayout
-            android:id="@+id/lensSelectorLayout"
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/videoDurationTextView"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            android:layout_gravity="center"
+            android:background="@drawable/wotagei_duration_background"
+            android:fontFeatureSettings="tnum"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:textColor="@android:color/white"
+            android:textSize="14sp"
+            android:visibility="gone"
+            tools:text="3:13:37"
+            tools:visibility="visible" />
 
         <ImageButton
-            android:id="@+id/flashButton"
-            style="@style/Theme.Aperture.Camera.SecondaryBottomBarButton"
-            android:layout_marginEnd="40dp"
-            android:contentDescription="@string/flash_button_description"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_flash_off" />
-    </androidx.constraintlayout.widget.ConstraintLayout>
+            android:id="@+id/flipCameraButton"
+            style="@style/Theme.Aperture.Camera.WotageiIconButton"
+            android:layout_gravity="end"
+            android:contentDescription="@string/flip_camera_button_description"
+            app:srcCompat="@drawable/ic_flip_camera"
+            app:tint="@null" />
+
+    </FrameLayout>
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/primaryBarLayout"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:paddingTop="16dp"
-        app:layout_constraintBottom_toTopOf="@+id/cameraModeSelectorLayout"
+        android:layout_marginBottom="4dp"
+        app:layout_constraintBottom_toTopOf="@+id/lensSelectorLayout"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
+
+        <ImageButton
+            android:id="@+id/wotageiGridButton"
+            style="@style/Theme.Aperture.Camera.WotageiIconButton"
+            android:layout_marginStart="20dp"
+            android:contentDescription="@string/wotagei_grid_toggle"
+            android:padding="11dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_wotagei_grid" />
 
         <ImageButton
             android:id="@+id/shutterButton"
@@ -315,93 +318,50 @@
             android:background="@null"
             android:contentDescription="@string/shutter_button_description"
             android:soundEffectsEnabled="false"
-            android:src="@drawable/avd_photo_capture"
+            android:src="@drawable/avd_video_start"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintLeft_toLeftOf="parent"
             app:layout_constraintRight_toRightOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <androidx.cardview.widget.CardView
-            android:id="@+id/galleryButtonCardView"
-            android:layout_width="60dp"
-            android:layout_height="60dp"
-            android:layout_gravity="center"
-            android:layout_marginStart="32dp"
-            android:backgroundTint="?colorSecondaryContainer"
-            android:scaleType="fitXY"
-            app:cardCornerRadius="8dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
-
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent">
-
-                <ImageView
-                    android:id="@+id/galleryButtonIconImageView"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:contentDescription="@string/gallery_button_description"
-                    android:scaleX="0.50"
-                    android:scaleY="0.50"
-                    app:tint="?attr/colorOnSecondaryContainer" />
-
-                <ImageView
-                    android:id="@+id/galleryButtonPreviewImageView"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:contentDescription="@string/gallery_button_description"
-                    android:scaleType="centerCrop"
-                    android:visibility="gone" />
-
-            </FrameLayout>
-
-        </androidx.cardview.widget.CardView>
-
         <ImageButton
-            android:id="@+id/flipCameraButton"
-            android:layout_width="60dp"
-            android:layout_height="60dp"
-            android:layout_marginEnd="32dp"
-            android:background="@null"
-            android:contentDescription="@string/flip_camera_button_description"
-            android:scaleType="center"
-            android:src="@drawable/ic_flip_camera"
+            android:id="@+id/galleryButton"
+            style="@style/Theme.Aperture.Camera.WotageiIconButton"
+            android:layout_marginEnd="20dp"
+            android:contentDescription="@string/gallery_button_description"
+            android:padding="11dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_wotagei_gallery" />
 
+        <!-- Replaces the gallery button while recording -->
         <ImageButton
             android:id="@+id/videoRecordingStateButton"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="@null"
             android:contentDescription="@string/video_recording_state_button_description"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
             android:src="@drawable/avd_video_recording_pause"
             android:visibility="gone"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="@+id/flipCameraButton"
-            app:layout_constraintStart_toStartOf="@+id/flipCameraButton"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintBottom_toBottomOf="@+id/galleryButton"
+            app:layout_constraintEnd_toEndOf="@+id/galleryButton"
+            app:layout_constraintStart_toStartOf="@+id/galleryButton"
+            app:layout_constraintTop_toTopOf="@+id/galleryButton" />
+
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <org.lineageos.aperture.ui.views.CameraModeSelectorLayout
-        android:id="@+id/cameraModeSelectorLayout"
-        android:layout_width="0dp"
+    <org.lineageos.aperture.ui.views.LensSelectorLayout
+        android:id="@+id/lensSelectorLayout"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:minHeight="32dp"
+        android:orientation="horizontal"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
-
-    <androidx.camera.view.ScreenFlashView
-        android:id="@+id/screenFlashView"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
 
     <include
         android:id="@+id/capturePreviewLayout"

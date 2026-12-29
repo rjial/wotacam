@@ -2,6 +2,8 @@
 <!--
      SPDX-FileCopyrightText: The LineageOS Project
      SPDX-License-Identifier: Apache-2.0
+
+     Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
 -->
 <resources>
     <!-- Enable auxiliary cameras selector. -->
@@ -81,8 +83,4 @@
     <string-array name="config_logicalZoomRatios">
         <!-- No configuration by default. -->
     </string-array>
-
-    <!-- Whether we should use high resolution output size or not.
-         See: StreamConfigurationMap.getHighResolutionOutputSizes() for more info. -->
-    <bool name="config_enableHighResolution">true</bool>
 </resources>

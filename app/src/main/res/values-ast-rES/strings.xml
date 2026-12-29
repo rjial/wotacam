@@ -2,6 +2,8 @@
 <!--
      SPDX-FileCopyrightText: The LineageOS Project
      SPDX-License-Identifier: Apache-2.0
+
+     Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Cámara</string>
@@ -11,7 +13,6 @@
     <string name="flash_button_description">Mou del flax</string>
     <string name="flip_camera_button_description">Camudar la cámara</string>
     <string name="gallery_button_description">Galería</string>
-    <string name="google_lens_button_description">Abrir Google Lens</string>
     <string name="pro_button_description">Configuración Pro</string>
     <string name="shutter_button_description">Obturador</string>
     <string name="video_recording_state_button_description">Posar/siguir cola grabación de videu</string>
@@ -20,10 +21,6 @@
     <string name="timer_10">TEMPORIZADOR A 10s</string>
     <string name="video_framerate_auto">FPS AUTO</string>
     <string name="video_framerate_value"><xliff:g example="60" id="fps">%d</xliff:g> FPS</string>
-    <string name="effect_none">NADA</string>
-    <string name="effect_night">NUECHE</string>
-    <string name="effect_face_retouch">RETOQUE FACIAL</string>
-    <string name="effect_auto">AUTO</string>
     <string name="grid_off">ENSIN REXÁU</string>
     <string name="grid_on_3">REXÁU 3x3</string>
     <string name="grid_on_4">REXÁU 4x4</string>
@@ -33,30 +30,8 @@
     <string name="settings">CONFIGURACIÓN</string>
     <string name="app_permissions_toast">L\'usuariu nun concedió los permisos.</string>
     <string name="camcorder_unsupported_toast">Nun hai nenguna cámara que seya compatible cola grabación de vídeos.</string>
-    <string name="qr_copy_description">Copiar nel cartafueyu</string>
-    <string name="qr_icon_description">Iconu</string>
-    <string name="qr_share_description">Compartir</string>
-    <string name="qr_no_app_available_for_action">Nun hai nenguna aplicación disponible pa remanar esta aición</string>
-    <string name="qr_address_title">Amestar el contautu</string>
-    <string name="qr_address_content_description">Amiesta\'l contautu</string>
-    <string name="qr_calendar_title">Amestar l\'eventu al calendariu</string>
-    <string name="qr_calendar_content_description">Amiesta esti eventu al calendariu</string>
-    <string name="qr_email_title">Unviar un mensaxe nuevu</string>
-    <string name="qr_fido_title">Usar la llave d\'accesu</string>
-    <string name="qr_geo_title">Abrir esta llocalización</string>
-    <string name="qr_geo_content_description">Abre esta llocalización</string>
-    <string name="qr_isbn_title">Buscar esti ISBN</string>
-    <string name="qr_isbn_content_description">Busca esti ISBN n\'isbnsearch.org</string>
-    <string name="qr_product_title">Buscar el productu</string>
-    <string name="qr_sms_title">Unviar un SMS nuevu</string>
-    <string name="qr_text">Testu</string>
-    <string name="qr_upi_title">Escoyer una aplicación pa pagar</string>
-    <string name="qr_uri_title">Abrir la URL</string>
-    <string name="qr_vin_title">Buscar el VIN</string>
-    <string name="qr_wifi_title">Conectase a esta rede Wi-Fi</string>
     <string name="title_activity_settings">Configuración</string>
     <string name="general_header">Xeneral</string>
-    <string name="photos_header">Semeyes</string>
     <string name="video_header">Vídeos</string>
     <string name="bright_screen_title">Pantalla brillante</string>
     <string name="bright_screen_summary" formatted="false">Fixa\'l brillu al 100%</string>
@@ -75,12 +50,6 @@
     <string name="volume_buttons_action_title">Aición de los botones del volume</string>
     <string name="zoom_buttons_title">Botones del zoom</string>
     <string name="zoom_buttons_action_title">Aición de los botones del zoom</string>
-    <string name="photo_capture_mode_title">Mou de captura</string>
-    <string name="photo_capture_mode_maximize_quality">Maximizar la calidá</string>
-    <string name="enable_zsl_title">Activar el mou ZSL cuando tea disponible</string>
-    <string name="enable_zsl_summary">Usa\'l mou Zero-Shutter Lag (obturador ensin retardu) cuando la cámara seya compatible. Con esti mou desactívense los efeutos de les semeyes. Decátate qu\'esti mou ye esperimental.</string>
-    <string name="photo_ffc_mirror_title">Espeyar la cámara d\'alantre</string>
-    <string name="photo_ffc_mirror_summary">Guarda les semeyes de la cámara d\'alantre tal cuál apaecen na previsualización</string>
     <string name="video_stabilization_title">Activar la estabilización del videu</string>
     <string name="video_stabilization_summary">Cuando esta opción ta disponible, actívase la función qu\'amenorga\'l cimblíu demientres la grabación de vídeos</string>
     <string name="video_mirror_mode_title">Activar el videu espeyáu</string>
@@ -98,10 +67,7 @@
     <string name="distortion_correction_mode_off">Non</string>
     <string name="hot_pixel_mode_default">La predeterminada</string>
     <string name="hot_pixel_mode_off">Non</string>
-    <string name="shortcut_selfie">Facer un autorretratu</string>
     <string name="shortcut_video">Grabar un videu</string>
-    <string name="shortcut_qr">Escaniar un códigu de barres</string>
-    <string name="location_permission_dialog_title">Llugares de les semeyes ya los vídeos</string>
     <string name="location_permission_dialog_description">Recuerda d\'onde son los tos recuerdos pente la inclusión de metadatos en cada captura.</string>
     <string name="location_permission_dialog_later">Dempués</string>
     <string name="location_permission_dialog_turn_on">Activar</string>
@@ -119,10 +85,6 @@
     <string name="gesture_action_zoom">Zoom</string>
     <string name="gesture_action_default">La predeterminada por Android</string>
     <string name="gesture_action_nothing">Nada</string>
-    <string name="force_torch_help">Nel mou «Semeya», pues tener primíu\'l botón del flax pa cambiar al mou llinterna.</string>
-    <string name="camera_mode_photo">Semeya</string>
-    <string name="camera_mode_video">Videu</string>
-    <string name="camera_mode_qr">Escanéu</string>
     <string name="video_mirror_mode_off">Non</string>
     <string name="video_mirror_mode_on">Sí</string>
     <string name="video_mirror_mode_on_ffc_only">Namás la cámara d\'alantre</string>

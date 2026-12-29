@@ -10,8 +10,7 @@
     android:layout_width="0dp"
     android:layout_height="wrap_content"
     android:gravity="center_horizontal"
-    android:orientation="vertical"
-    android:paddingBottom="8dp">
+    android:orientation="vertical">
 
     <!-- Backing track export progress -->
     <LinearLayout
@@ -44,72 +43,165 @@
 
     </LinearLayout>
 
-    <!-- Custom grid lanes stepper -->
+    <!-- The open tool -->
     <LinearLayout
-        android:id="@+id/wotageiLanesLayout"
-        android:layout_width="wrap_content"
+        android:id="@+id/wotageiToolLayout"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="4dp"
-        android:background="@drawable/wotagei_control_background"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
         android:visibility="gone"
         tools:visibility="visible">
 
-        <Button
-            android:id="@+id/wotageiLanesDecreaseButton"
-            style="@style/Theme.Aperture.Camera.WotageiStepperButton"
-            android:contentDescription="@string/wotagei_lanes_decrease"
-            android:text="−"
-            tools:ignore="HardcodedText" />
-
-        <TextView
-            android:id="@+id/wotageiLanesTextView"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+        <LinearLayout
+            android:id="@+id/wotageiToolValueLayout"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:gravity="center"
-            android:textColor="@color/wotagei_text"
-            android:textSize="12sp"
-            tools:text="5\nlanes" />
+            android:minHeight="48dp"
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/wotageiLanesIncreaseButton"
-            style="@style/Theme.Aperture.Camera.WotageiStepperButton"
-            android:contentDescription="@string/wotagei_lanes_increase"
-            android:text="+"
-            tools:ignore="HardcodedText" />
+            <ImageButton
+                android:id="@+id/wotageiPlayersDecreaseButton"
+                style="@style/Theme.Aperture.Camera.WotageiIconButton"
+                android:background="@drawable/wotagei_stepper_background"
+                android:contentDescription="@string/wotagei_players_decrease"
+                android:padding="16dp"
+                app:srcCompat="@drawable/ic_wotagei_minus" />
+
+            <TextView
+                android:id="@+id/wotageiToolTextView"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:shadowColor="#80000000"
+                android:shadowRadius="4"
+                android:textColor="@color/wotagei_text"
+                android:textSize="14sp"
+                tools:text="5" />
+
+            <ImageButton
+                android:id="@+id/wotageiPlayersIncreaseButton"
+                style="@style/Theme.Aperture.Camera.WotageiIconButton"
+                android:background="@drawable/wotagei_stepper_background"
+                android:contentDescription="@string/wotagei_players_increase"
+                android:padding="16dp"
+                app:srcCompat="@drawable/ic_wotagei_plus" />
+
+            <Button
+                android:id="@+id/wotageiToolResetButton"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/wotagei_reset"
+                android:textColor="@color/wotagei_accent"
+                android:visibility="gone" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="24dp">
+
+            <ImageView
+                android:id="@+id/wotageiToolStartImageView"
+                style="@style/Theme.Aperture.Camera.WotageiSliderIcon"
+                tools:src="@drawable/ic_wotagei_spacing_narrow" />
+
+            <SeekBar
+                android:id="@+id/wotageiToolSeekBar"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginHorizontal="12dp"
+                android:layout_weight="1"
+                android:background="@null"
+                android:maxHeight="24dp"
+                android:paddingHorizontal="0dp"
+                android:progressDrawable="@drawable/wotagei_slider_track"
+                android:splitTrack="false"
+                android:thumb="@drawable/wotagei_slider_thumb"
+                android:thumbOffset="0dp" />
+
+            <ImageView
+                android:id="@+id/wotageiToolEndImageView"
+                style="@style/Theme.Aperture.Camera.WotageiSliderIcon"
+                tools:src="@drawable/ic_wotagei_spacing_wide" />
+
+        </LinearLayout>
 
     </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/wotageiExposureLayout"
         android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:layout_marginHorizontal="12dp"
-        android:background="@drawable/wotagei_control_background"
-        android:gravity="center_vertical"
+        android:layout_height="wrap_content"
+        android:layout_marginVertical="8dp"
         android:orientation="horizontal"
-        android:paddingEnd="4dp"
-        android:visibility="gone"
-        tools:visibility="visible">
+        android:paddingHorizontal="4dp">
 
-        <TextView
-            android:id="@+id/wotageiExposureTextView"
-            android:layout_width="60dp"
-            android:layout_height="60dp"
-            android:gravity="center"
-            android:textColor="@color/wotagei_text"
-            android:textSize="12sp"
-            tools:text="ISO\n800" />
-
-        <SeekBar
-            android:id="@+id/wotageiExposureSeekBar"
+        <FrameLayout
             android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:progressBackgroundTint="@color/wotagei_outline"
-            android:progressTint="@color/wotagei_accent"
-            android:thumbTint="@color/wotagei_accent" />
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <ImageButton
+                android:id="@+id/wotageiExposureButton"
+                style="@style/Theme.Aperture.Camera.WotageiIconButton"
+                android:layout_gravity="center"
+                android:contentDescription="@string/wotagei_tool_exposure"
+                android:padding="11dp"
+                app:srcCompat="@drawable/ic_wotagei_exposure" />
+
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <ImageButton
+                android:id="@+id/wotageiColorButton"
+                style="@style/Theme.Aperture.Camera.WotageiIconButton"
+                android:layout_gravity="center"
+                android:contentDescription="@string/wotagei_tool_color"
+                android:padding="11dp"
+                app:srcCompat="@drawable/ic_wotagei_color" />
+
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <ImageButton
+                android:id="@+id/wotageiFocusButton"
+                style="@style/Theme.Aperture.Camera.WotageiIconButton"
+                android:layout_gravity="center"
+                android:contentDescription="@string/wotagei_tool_focus"
+                android:padding="11dp"
+                app:srcCompat="@drawable/ic_wotagei_focus" />
+
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <ImageButton
+                android:id="@+id/wotageiPlayersButton"
+                style="@style/Theme.Aperture.Camera.WotageiIconButton"
+                android:layout_gravity="center"
+                android:contentDescription="@string/wotagei_tool_players"
+                android:padding="11dp"
+                app:srcCompat="@drawable/ic_wotagei_players" />
+
+        </FrameLayout>
 
     </LinearLayout>
 

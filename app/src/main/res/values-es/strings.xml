@@ -2,6 +2,8 @@
 <!--
      SPDX-FileCopyrightText: The LineageOS Project
      SPDX-License-Identifier: Apache-2.0
+
+     Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Cámara</string>
@@ -11,8 +13,6 @@
     <string name="flash_button_description">Modo de flash</string>
     <string name="flip_camera_button_description">Girar cámara</string>
     <string name="gallery_button_description">Galería</string>
-    <string name="google_lens_button_description">Abrir Google Lens</string>
-    <string name="image_view_description">Vista previa de la imagen</string>
     <string name="pro_button_description">Ajustes Pro</string>
     <string name="shutter_button_description">Obturador</string>
     <string name="video_recording_state_button_description">Pausar/reanudar grabación de vídeo</string>
@@ -21,10 +21,6 @@
     <string name="timer_10">TEMP. 10s</string>
     <string name="video_framerate_auto">FPS AUTO</string>
     <string name="video_framerate_value"><xliff:g example="60" id="fps">%d</xliff:g> FPS</string>
-    <string name="effect_none">NINGUNO</string>
-    <string name="effect_night">NOCHE</string>
-    <string name="effect_face_retouch">RETOQUE FACIAL</string>
-    <string name="effect_auto">AUTOMÁTICO</string>
     <string name="grid_off">SIN CUADRÍCULA</string>
     <string name="grid_on_3">CUADRÍCULA 3x3</string>
     <string name="grid_on_4">CUADRÍCULA 4x4</string>
@@ -34,42 +30,8 @@
     <string name="settings">AJUSTES</string>
     <string name="app_permissions_toast">Permisos no otorgados por el usuario.</string>
     <string name="camcorder_unsupported_toast">Ninguna cámara soporta grabación de vídeo.</string>
-    <string name="qr_copy_description">Copiar al portapapeles</string>
-    <string name="qr_icon_description">Icono</string>
-    <string name="qr_share_description">Compartir</string>
-    <string name="qr_share_with_action">Compartir con</string>
-    <string name="qr_no_app_available_for_action">No hay ninguna aplicación disponible para realizar esta acción</string>
-    <string name="qr_address_title">Añadir contacto</string>
-    <string name="qr_address_content_description">Añadir contacto</string>
-    <string name="qr_calendar_title">Añadir evento al calendario</string>
-    <string name="qr_calendar_content_description">Añadir este evento al calendario</string>
-    <string name="qr_dpp_description">Configurar este dispositivo</string>
-    <string name="qr_email_title">Enviar un nuevo correo electrónico</string>
-    <string name="qr_email_content_description">Redactar un nuevo mensaje de correo a los destinatarios especificados</string>
-    <string name="qr_fido_title">Usar clave de acceso</string>
-    <string name="qr_fido_content_description">Manejar este código QR FIDO</string>
-    <string name="qr_geo_title">Abrir esta ubicación</string>
-    <string name="qr_geo_content_description">Abrir esta ubicación</string>
-    <string name="qr_isbn_title">Buscar este ISBN</string>
-    <string name="qr_isbn_content_description">Buscar este ISBN en isbnsearch.org</string>
-    <string name="qr_product_title">Buscar producto</string>
-    <string name="qr_product_content_description">Buscar código de barras de este producto</string>
-    <string name="qr_sms_title">Enviar un nuevo SMS</string>
-    <string name="qr_sms_content_description">Enviar un nuevo SMS a los destinatarios especificados</string>
-    <string name="qr_tel_title">Número de teléfono para llamar</string>
-    <string name="qr_tel_content_description">Llamar al número de teléfono</string>
-    <string name="qr_text">Texto</string>
-    <string name="qr_upi_title">Selecciona una aplicación para pagar</string>
-    <string name="qr_upi_content_description">Abrir este enlace UPI con la aplicación adecuada si es compatible</string>
-    <string name="qr_uri_title">Abrir dirección web</string>
-    <string name="qr_uri_content_description">Abrir esta dirección web con la aplicación apropiada si es compatible</string>
-    <string name="qr_vin_title">Buscar VIN</string>
-    <string name="qr_vin_content_description">Buscar este número de identificación de vehículo (VIN)</string>
-    <string name="qr_wifi_title">Conectar a esta red Wi-Fi</string>
-    <string name="qr_wifi_content_description">Añadir esta red Wi-Fi a la lista de redes conocidas y conectar el dispositivo a ella</string>
     <string name="title_activity_settings">Ajustes</string>
     <string name="general_header">General</string>
-    <string name="photos_header">Fotos</string>
     <string name="video_header">Vídeo</string>
     <string name="advanced_header">Avanzado</string>
     <string name="bright_screen_title">Pantalla brillante</string>
@@ -94,24 +56,10 @@
     <string name="zoom_buttons_action_title">Acción de los botones de acercar y alejar</string>
     <string name="zoom_buttons_invert_title">Invertir botones de acercar y alejar</string>
     <string name="zoom_buttons_invert_summary">Invertir el comportamiento de acercar y alejar</string>
-    <string name="photo_capture_mode_title">Modo de captura</string>
-    <string name="photo_capture_mode_maximize_quality">Maximizar calidad</string>
-    <string name="photo_capture_mode_minimize_latency">Minimizar latencia</string>
-    <string name="enable_zsl_title">Habilitar ZSL cuando esté disponible</string>
-    <string name="enable_zsl_summary">Utiliza el modo sin retardo de obturación cuando la cámara lo admita. En este modo, los efectos fotográficos están desactivados. Ten en cuenta que este modo es actualmente experimental</string>
-    <string name="use_photo_jpeg_ultra_hdr_title">Guardar imágenes como JPEG Ultra HDR</string>
-    <string name="use_photo_jpeg_ultra_hdr_summary">Guardar imágenes como JPEG Ultra HDR cuando esté disponible para mejorar las imágenes HDR</string>
-    <string name="enable_raw_image_capture_title">Habilitar la captura de imágenes RAW</string>
-    <string name="enable_raw_image_capture_summary">Habilitar la captura de imágenes RAW. Las fotos no se pueden guardar como JPEG Ultra HDR cuando la captura RAW está habilitada.</string>
-    <string name="disable_jpeg_with_raw_title">Desactivar JPEG con RAW</string>
-    <string name="disable_jpeg_with_raw_summary">Deshabilitar JPEG cuando la captura de imágenes RAW esté habilitada</string>
-    <string name="photo_ffc_mirror_title">Voltear cámara frontal</string>
-    <string name="photo_ffc_mirror_summary">Guardar las fotos de la cámara frontal como aparecen en la vista previa</string>
     <string name="video_stabilization_title">Habilitar estabilización de vídeo</string>
     <string name="video_stabilization_summary">Si está disponible, activa la estabilización de vídeo para reducir las vibraciones de la cámara durante la grabación</string>
     <string name="video_mirror_mode_title">Habilitar duplicación de vídeo</string>
     <string name="processing_title">Procesado</string>
-    <string name="processing_info">En modo foto, cuando se use el modo ZSL, solo se tendrán en cuenta los valores predeterminado y desactivado. Para el modo de vídeo, solo se tendrán en cuenta los valores predeterminado, desactivado y rápido.</string>
     <string name="edge_mode_title">Nitidez</string>
     <string name="edge_mode_summary">La mejora de bordes mejora la nitidez y los detalles en la imagen capturada.</string>
     <string name="edge_mode_default">Predeterminado</string>
@@ -149,10 +97,7 @@
     <string name="hot_pixel_mode_off">Desactivado</string>
     <string name="hot_pixel_mode_fast">Rápido</string>
     <string name="hot_pixel_mode_high_quality">Alta calidad</string>
-    <string name="shortcut_selfie">Tomar una selfie</string>
     <string name="shortcut_video">Grabar un vídeo</string>
-    <string name="shortcut_qr">Escanear</string>
-    <string name="location_permission_dialog_title">Añadir ubicaciones de fotos y vídeos</string>
     <string name="location_permission_dialog_description">Mapea tus recuerdos incluyendo metadatos de ubicación en cada captura.</string>
     <string name="location_permission_dialog_later">Más tarde</string>
     <string name="location_permission_dialog_turn_on">Activar</string>
@@ -177,10 +122,6 @@
     <string name="thermal_status_critical">Subida de temperatura crítica, la aplicación podría cerrarse pronto.</string>
     <string name="thermal_status_emergency">Emergencia por subida de temperatura, la aplicación se cerrará ahora.</string>
     <string name="thermal_status_shutdown">Apagado por subida de temperatura, el dispositivo se apagará.</string>
-    <string name="force_torch_help">En el modo foto, puedes mantener pulsado el botón de flash para cambiar al modo de linterna.</string>
-    <string name="camera_mode_photo">Foto</string>
-    <string name="camera_mode_video">Vídeo</string>
-    <string name="camera_mode_qr">Escanear</string>
     <string name="video_mirror_mode_off">Desactivado</string>
     <string name="video_mirror_mode_on">Encendido</string>
     <string name="video_mirror_mode_on_ffc_only">Solo cámara frontal</string>

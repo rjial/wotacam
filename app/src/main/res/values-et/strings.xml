@@ -2,13 +2,12 @@
 <!--
      SPDX-FileCopyrightText: The LineageOS Project
      SPDX-License-Identifier: Apache-2.0
+
+     Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="gallery_button_description">Galerii</string>
-    <string name="qr_text">Tekst</string>
     <string name="general_header">Üldine</string>
-    <string name="photos_header">Fotod</string>
     <string name="video_header">Video</string>
-    <string name="shortcut_selfie">Tee selfi</string>
     <string name="shortcut_video">Tee video</string>
 </resources>

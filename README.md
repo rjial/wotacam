@@ -11,21 +11,29 @@ A video camera for wotagei (glowstick dance), built for dark venues. It is a mod
 
 ## What it does
 
-- **Wotagei mode**, on by default in Video mode: auto exposure off, 1/25 s shutter, 24 fps,
+- **Video only**: no photo mode, no code scanner.
+- **Wotagei mode**, on by default: auto exposure off, 1/25 s shutter, 24 fps,
   fluorescent white balance, ISO 800. The WOTA button switches back to auto.
-- **Live ISO slider**, 100 to 3200, also while recording. Above ISO 1600 it warns about noise.
+- **Brightness**: ISO 100 to 3200, also while recording. Above ISO 1600 it warns about noise.
+- **Color temperature**: 2500 K (cold) to 10000 K (warm).
+- **Manual focus**: from the closest distance to infinity. Tapping the viewfinder goes back to
+  autofocus.
+- **Player lines**: 1 to 10 lines that show where everyone stands, with adjustable spacing. Preview
+  only, never recorded.
+- **Grid**: 4x4 with diagonals and a level line. The other grids are in the panel. Preview only.
 - **Presets**: Outdoor Night (ISO 800), Very Dark (ISO 1600), Dim Studio (ISO 320).
 - **Audio**: microphone, silent, or a backing track.
 - **Backing track**: pick a file, then drag the handles on its waveform or type the
   times to choose where it starts and ends. The chosen part plays from the countdown on, and is
   merged into the finished video as AAC, replacing the microphone or mixed with it.
-- **Grids**: off, thirds, duo, trio, group and 2 to 6 custom lanes. Preview only, never recorded.
 
-The ISO slider is always on the viewfinder. The other controls are in the panel behind the button on
-the left above the shutter, together with Aperture's own.
+The four icons above the shutter open one slider at a time, tapping the icon again closes it. The
+other controls are in the panel behind the button in the top left corner, together with Aperture's
+own.
 
 On cameras without manual exposure the app says so, and the slider changes the exposure
-compensation instead.
+compensation instead. Without manual color control the closest white balance preset is used, and
+without a movable lens the focus icon is disabled.
 
 ## Good to know
 
@@ -38,6 +46,8 @@ compensation instead.
 - The merged video is saved to `DCIM/Camera` as `<name>-wotagei.mp4` and replaces the raw recording.
   If the merge fails, the raw recording is kept.
 - Wotagei mode is always on when the app starts, switching to auto lasts until it is closed.
+- Other apps can ask for a video, but not for a photo. The app can still be the default camera, it then
+  opens ready to record.
 
 ## Building
 
@@ -50,26 +60,36 @@ compensation instead.
 ## Changes made to Aperture
 
 New code is in `app/src/main/java/org/lineageos/aperture/wotagei`, new resources have `wotagei` in
-their name. These original files were modified, and carry a notice saying so:
+their name.
+
+Photo mode, the code scanner and Google Lens were removed, together with their settings, shortcuts,
+strings, icons and libraries, the `lens_launcher` module and the framework overlay that made the app
+the system's code scanner. Every original file modified for that carries a notice saying so.
+
+These original files were modified for more than that:
 
 | File | Change |
 | --- | --- |
-| `app/build.gradle.kts`, `gradle/libs.versions.toml` | Application ID `io.github.rjial.wotageicam`, Media3 Transformer, test dependencies |
+| `app/build.gradle.kts`, `gradle/libs.versions.toml` | Application ID `io.github.rjial.wotageicam`, Media3 Transformer, test dependencies, no Coil |
 | `app/src/main/AndroidManifest.xml` | App name |
 | `ApertureApplication.kt`, `viewmodels/ApertureViewModel.kt` | Audio merger that outlives the screen |
-| `CameraActivity.kt` | Wotagei controls, capture options split from camera binding, countdown cancelled when leaving the app, panel turns with the device and closes when recording |
-| `models/Camera.kt` | Manual exposure capabilities |
+| `CameraActivity.kt` | Wotagei controls, capture options split from camera binding, countdown cancelled when leaving the app, volume buttons during a take, panel turns with the device and closes when recording |
+| `models/Camera.kt` | Manual exposure, white balance and focus capabilities |
 | `models/Event.kt` | Track playback failure event |
-| `models/GridMode.kt`, `ui/views/GridView.kt` | Lane grids, thinner and fainter lines |
-| `repositories/PreferencesRepository.kt` | Wotagei settings, Video is the default mode |
+| `models/GridMode.kt` | Diagonal grid |
+| `ext/View.kt` | The panel slides in from the top |
+| `ui/views/GridView.kt` | Player lines, diagonal grid, thinner lines |
+| `ui/views/LevelerView.kt` | A single line that tilts with the device |
+| `repositories/PreferencesRepository.kt` | Wotagei settings |
 | `viewmodels/CameraViewModel.kt` | Wotagei state, backing track around a recording |
-| `res/layout/activity_camera.xml` | Wotagei controls, black panel |
+| `res/layout/activity_camera.xml` | Controls on top of a full screen viewfinder |
+| `res/drawable/ic_shutter_base.xml`, `avd_video_start.xml`, `avd_video_end.xml` | Red disc in a white ring |
 | `res/xml/root_preferences.xml` | Shutter speed setting |
 
 The code namespace is still `org.lineageos.aperture`, to keep merging from upstream simple.
 
 Aperture drives CameraX through a `CameraController`, which builds the use cases itself, so
-`Camera2Interop.Extender` cannot be used. The exposure is set with `Camera2CameraControl` instead,
+`Camera2Interop.Extender` cannot be used. The exposure, white balance and focus are set with `Camera2CameraControl` instead,
 which applies to the preview and the recording alike.
 
 ## License

@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.ui.views
@@ -35,25 +37,11 @@ class LevelerView(context: Context, attributeSet: AttributeSet?) : View(context,
         }
     }.getOrNull()
 
-    private val defaultLevelPaint = Paint().apply {
+    private val paint = Paint().apply {
         isAntiAlias = true
-        strokeWidth = 4f
+        strokeWidth = 1.5f * resources.displayMetrics.density
         style = Paint.Style.STROKE
-        color = 0x7FFFFFFF
-    }
-
-    private val defaultBasePaint = Paint().apply {
-        isAntiAlias = true
-        strokeWidth = 4f
-        style = Paint.Style.STROKE
-        color = 0x7FFFFFFF
-    }
-
-    private val highlightPaint = Paint().apply {
-        isAntiAlias = true
-        strokeWidth = 4f
-        style = Paint.Style.STROKE
-        color = context.getColor(R.color.yellow)
+        color = context.getColor(R.color.wotagei_accent)
     }
 
     override fun setVisibility(visibility: Int) {
@@ -70,49 +58,15 @@ class LevelerView(context: Context, attributeSet: AttributeSet?) : View(context,
         super.onDraw(canvas)
 
         currentOrientation.takeUnless { it == ORIENTATION_UNKNOWN }?.let {
-            val isLevel = isLevel(it)
-            drawBase(canvas, isLevel, isLandscape(it))
-
-            if (!isLevel) {
-                val radians = -((it.toFloat() / 180F) * PI.toFloat())
-                drawLevelLine(canvas, radians)
-            }
+            drawLevelLine(canvas, -((it.toFloat() / 180F) * PI.toFloat()))
         }
-    }
-
-    private fun drawBase(canvas: Canvas, isLevel: Boolean, isLandscape: Boolean) {
-        val xLen = if (isLandscape) RELATIVE_BASE_LENGTH_Y else RELATIVE_BASE_LENGTH_X
-        val yLen = if (isLandscape) RELATIVE_BASE_LENGTH_X else RELATIVE_BASE_LENGTH_Y
-
-        val xLength = (min(width, height) * xLen)
-        val yLength = (min(width, height) * yLen)
-
-        val wCenter = width / 2
-        val hCenter = height / 2
-
-        val paint = if (isLevel) highlightPaint else defaultBasePaint
-
-        canvas.drawLine(
-            (wCenter - xLength).toFloat(),
-            hCenter.toFloat(),
-            (wCenter + xLength).toFloat(),
-            hCenter.toFloat(),
-            paint
-        )
-        canvas.drawLine(
-            wCenter.toFloat(),
-            (hCenter - yLength).toFloat(),
-            wCenter.toFloat(),
-            (hCenter + yLength).toFloat(),
-            paint
-        )
     }
 
     private fun drawLevelLine(canvas: Canvas, radians: Float) {
         val length = (min(width, height) * RELATIVE_LINE_LENGTH).roundToInt()
 
-        val wCenter = width / 2
-        val hCenter = height / 2
+        val wCenter = width / 2f
+        val hCenter = height / 2f
         val wOffset = cos(radians) * length
         val hOffset = sin(radians) * length
 
@@ -121,22 +75,10 @@ class LevelerView(context: Context, attributeSet: AttributeSet?) : View(context,
         val wEnd = wCenter + wOffset
         val hEnd = hCenter + hOffset
 
-        canvas.drawLine(wStart, hStart, wEnd, hEnd, defaultLevelPaint)
-    }
-
-    private fun isLevel(currentOrientation: Int): Boolean {
-        val o = currentOrientation % 90
-        return o < LEVEL_ZONE || (90 - o) < LEVEL_ZONE
-    }
-
-    private fun isLandscape(currentOrientation: Int): Boolean {
-        return currentOrientation in 45..134 || currentOrientation in 225..314
+        canvas.drawLine(wStart, hStart, wEnd, hEnd, paint)
     }
 
     companion object {
-        private const val LEVEL_ZONE = 2
-        private const val RELATIVE_LINE_LENGTH = 0.15
-        private const val RELATIVE_BASE_LENGTH_X = 0.15
-        private const val RELATIVE_BASE_LENGTH_Y = 0.01
+        private const val RELATIVE_LINE_LENGTH = 0.175
     }
 }

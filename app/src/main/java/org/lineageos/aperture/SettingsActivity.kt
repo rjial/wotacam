@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture
@@ -153,27 +155,8 @@ class SettingsActivity : AppCompatActivity(R.layout.activity_settings) {
     }
 
     class RootSettingsFragment : SettingsFragment(R.xml.root_preferences) {
-        private val enableZsl by lazy { findPreference<SwitchPreference>("enable_zsl")!! }
-        private val photoCaptureMode by lazy {
-            findPreference<ListPreference>("photo_capture_mode")!!
-        }
         private val saveLocation by lazy { findPreference<SwitchPreference>("save_location") }
         private val shutterSound by lazy { findPreference<SwitchPreference>("shutter_sound") }
-
-        private val photoCaptureModePreferenceChangeListener =
-            Preference.OnPreferenceChangeListener { preference, newValue ->
-                val currentPhotoCaptureMode = if (preference == photoCaptureMode) {
-                    newValue as String
-                } else {
-                    photoCaptureMode.value
-                }
-
-                val enableZslCanBeEnabled = currentPhotoCaptureMode == "minimize_latency"
-                enableZsl.isChecked = enableZsl.isChecked && enableZslCanBeEnabled
-                enableZsl.isEnabled = enableZslCanBeEnabled
-
-                true
-            }
 
         @Suppress("UnsafeOptInUsageError")
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -206,10 +189,6 @@ class SettingsActivity : AppCompatActivity(R.layout.activity_settings) {
                     }
             }
             shutterSound?.isVisible = !CameraSoundsUtils.mustPlaySounds
-
-            // Photo capture mode
-            photoCaptureMode.onPreferenceChangeListener = photoCaptureModePreferenceChangeListener
-            enableZsl.isEnabled = photoCaptureMode.value == "minimize_latency"
         }
     }
 

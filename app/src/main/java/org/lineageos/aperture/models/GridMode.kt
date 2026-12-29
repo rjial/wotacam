@@ -10,10 +10,7 @@ package org.lineageos.aperture.models
 enum class GridMode {
     OFF,
     ON_3,
-    DUO,
-    TRIO,
-    GROUP,
-    CUSTOM_LANES,
     ON_4,
     ON_GOLDEN_RATIO,
+    ON_DIAGONAL,
 }

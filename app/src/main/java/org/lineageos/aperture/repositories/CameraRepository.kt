@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.repositories
@@ -12,7 +14,6 @@ import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ExperimentalLensFacing
-import androidx.camera.extensions.ExtensionsManager
 import androidx.camera.lifecycle.ProcessCameraProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,13 +42,6 @@ class CameraRepository(
     private val cameraProvider by lazy {
         requireCameraPermission()
         ProcessCameraProvider.getInstance(context).get()
-    }
-
-    /**
-     * CameraX's [ExtensionsManager].
-     */
-    private val extensionsManager: ExtensionsManager by lazy {
-        ExtensionsManager.getInstanceAsync(context, cameraProvider).get()
     }
 
     /**
@@ -102,16 +96,6 @@ class CameraRepository(
             replay = 1,
         )
 
-    /**
-     * @see ExtensionsManager.getExtensionEnabledCameraSelector
-     */
-    fun getExtensionEnabledCameraSelector(
-        camera: Camera,
-        mode: Int,
-    ): CameraSelector = extensionsManager.getExtensionEnabledCameraSelector(
-        camera.cameraSelector, mode
-    )
-
     private fun CameraInfo.isInternalCameraAllowed(): Boolean {
         val camera2CameraInfo = Camera2CameraInfo.from(this)
 
@@ -136,7 +120,6 @@ class CameraRepository(
 
     private fun CameraInfo.toCamera() = Camera.fromCameraX(
         this,
-        extensionsManager,
         overlaysRepository,
     )
 
