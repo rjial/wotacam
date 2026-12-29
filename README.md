@@ -63,6 +63,11 @@ without a movable lens the focus icon is disabled.
 - Other apps can ask for a video, but not for a photo. The app can still be the default camera, it then
   opens ready to record.
 
+## Installing
+
+Download the APK from the [latest release](https://github.com/rjial/wotacam/releases/latest) and open it
+on a phone with Android 8.0 or newer. Versions follow [Semantic Versioning](https://semver.org).
+
 ## Building
 
 ```

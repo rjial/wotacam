@@ -22,8 +22,9 @@ android {
         applicationId = "io.github.rjial.wotacam"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // Semantic versioning: major * 10000 + minor * 100 + patch
+        versionCode = 100
+        versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
