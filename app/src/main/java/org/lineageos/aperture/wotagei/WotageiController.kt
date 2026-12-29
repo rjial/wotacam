@@ -27,6 +27,7 @@ import org.lineageos.aperture.repositories.PreferencesRepository
  * @param viewModelScope The scope of the camera session
  * @param applicationScope A main thread scope that outlives the session. A recording gets finalized
  *   after the session is gone if the user closes the app while recording
+ * @param onTrackEnded Called when the music is over during a take
  */
 class WotageiController(
     context: Context,
@@ -34,6 +35,7 @@ class WotageiController(
     private val applicationScope: CoroutineScope,
     private val preferencesRepository: PreferencesRepository,
     val muxer: WotageiAudioMuxer,
+    private val onTrackEnded: () -> Unit,
 ) {
     val player = WotageiTrackPlayer(context)
 
@@ -126,7 +128,7 @@ class WotageiController(
      */
     fun onCountdownStarted() {
         if (audioMode.value == WotageiAudioMode.TRACK) {
-            track.value?.let(player::start)
+            track.value?.let(::startPlayer)
         }
     }
 
@@ -145,7 +147,7 @@ class WotageiController(
 
         // Start over if the chosen part is shorter than the countdown
         if (!player.isActive || player.hasEnded) {
-            player.start(track)
+            startPlayer(track)
         }
 
         return player.awaitStarted().also {
@@ -183,6 +185,9 @@ class WotageiController(
                     takeSync = WotageiTakeSync(
                         elapsedRealtimeMs, player.positionAt(elapsedRealtimeMs)
                     )
+
+                    // The music may be over before the camera gets going
+                    onPlayerFinished()
                 }
 
                 is VideoRecordEvent.Status -> {
@@ -241,12 +246,22 @@ class WotageiController(
     fun onStopRequested() {
         // A stopped recording can't be resumed
         resumeJob?.cancel()
-        stopRequestedAtMs = SystemClock.elapsedRealtime()
+        // The user may tap stop just as the music ends, the first one counts
+        stopRequestedAtMs = stopRequestedAtMs ?: SystemClock.elapsedRealtime()
     }
 
     fun release() {
         resumeJob?.cancel()
         player.stop()
+    }
+
+    private fun startPlayer(track: WotageiTrack) = player.start(track, ::onPlayerFinished)
+
+    private fun onPlayerFinished() {
+        // Keep recording if playback failed, the music is still added to the video
+        if (takeSync != null && player.hasEnded) {
+            onTrackEnded()
+        }
     }
 
     private fun readTrack() = preferencesRepository.wotageiTrackUri.value?.let {

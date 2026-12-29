@@ -62,6 +62,7 @@
     <string name="wotagei_track_no_picker">No file picker available on this device.</string>
     <string name="wotagei_track_playback_failed">Can\'t play the song, so recording didn\'t start. Choose the file again.</string>
     <string name="wotagei_mux_progress">Adding music…</string>
+    <string name="wotagei_mux_wait">Still adding the music, wait a moment</string>
     <string name="wotagei_mux_failed">Couldn\'t add the music. The original video is in your gallery.</string>
 
     <!-- Grids -->

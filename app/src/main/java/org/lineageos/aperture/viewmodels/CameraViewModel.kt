@@ -126,6 +126,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
         applicationScope,
         preferencesRepository,
         wotageiAudioMuxer,
+        ::stopVideoRecording,
     )
 
     // Orientation
@@ -1193,9 +1194,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
     fun captureVideo() {
         if (cameraState.value != CameraState.IDLE) {
             if (cameraController.isRecording) {
-                // Stop the current recording session.
-                wotagei.onStopRequested()
-                videoRecording.value?.stop()
+                stopVideoRecording()
             }
             return
         }
@@ -1273,6 +1272,14 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
                 }
             }
         }
+    }
+
+    /**
+     * Stop the current recording session.
+     */
+    private fun stopVideoRecording() {
+        wotagei.onStopRequested()
+        videoRecording.value?.stop()
     }
 
     fun onVideoRecordingStateButtonPress() {

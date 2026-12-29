@@ -29,8 +29,10 @@ compensation instead.
 
 ## Good to know
 
-- When the chosen part of the song is over the recording goes on without music. If the part is
-  shorter than the countdown, it starts over when the recording starts.
+- The recording stops by itself when the chosen part of the song is over. If the part is shorter
+  than the countdown, it starts over when the recording starts.
+- The volume buttons are the shutter, except during a take with a backing track. There they change
+  how loud the music plays.
 - The backing track starts at the chosen time when the countdown starts. With a timer, the video
   itself therefore starts later in the song.
 - The merged video is saved to `DCIM/Camera` as `<name>-wotagei.mp4` and replaces the raw recording.

@@ -156,8 +156,9 @@ class WotageiAudioMuxerTest {
         )
         val audio = decodeAudio(uri)
         // The encoder may drop a couple of AAC frames, 1024 samples each
-        val toleranceMs = 3 * 1024 * 1000L / audio.sampleRate
-        assertTrue("duration ${audio.durationMs}", abs(audio.durationMs - 4000) <= toleranceMs)
+        val missingMs = 3 * 1024 * 1000L / audio.sampleRate
+        // Hardware encoders pad the end
+        assertTrue("duration ${audio.durationMs}", audio.durationMs in 4000 - missingMs..4150)
         assertTrue(audio.amplitude(300.0, 500) < 0.01)
 
         // The tone starts at 3 s in the track, so at 1 s in the video

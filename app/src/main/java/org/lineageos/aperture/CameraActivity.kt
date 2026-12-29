@@ -18,6 +18,7 @@ import android.graphics.Rect
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.ColorDrawable
 import android.icu.text.DecimalFormat
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -381,6 +382,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
     @Suppress("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // The volume buttons control the backing track, even when it's not playing yet
+        volumeControlStream = AudioManager.STREAM_MUSIC
 
         // Enable edge-to-edge
         enableEdgeToEdge()
@@ -1811,6 +1815,12 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
     }
 
     private fun openGallery() {
+        // The last video has no music yet, and leaving the app may pause adding it
+        if (viewModel.wotagei.muxer.progress.value != null) {
+            Toast.makeText(this, R.string.wotagei_mux_wait, Toast.LENGTH_SHORT).show()
+            return
+        }
+
         lifecycleScope.launch {
             // secureMediaUris will be cleared if keyguard is unlocked
             // or none of the items were found.
@@ -2025,6 +2035,27 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         }
     }
 
+    /**
+     * Get what a hardware key does right now. The volume buttons don't act as the shutter while the
+     * backing track plays, the user wants to change how loud it is.
+     */
+    private fun getHardwareKeyAction(hardwareKey: HardwareKey): GestureAction {
+        val gestureAction = viewModel.getHardwareKeyAction(hardwareKey)
+
+        val isTakeWithTrack = viewModel.cameraMode.value == CameraMode.VIDEO
+                && viewModel.cameraState.value != CameraState.IDLE
+                && viewModel.wotagei.audioMode.value == WotageiAudioMode.TRACK
+                && !viewModel.inSingleCaptureMode.value
+
+        return when {
+            hardwareKey == HardwareKey.VOLUME
+                    && gestureAction == GestureAction.SHUTTER
+                    && isTakeWithTrack -> GestureAction.DEFAULT
+
+            else -> gestureAction
+        }
+    }
+
     private fun handleHardwareKeyDown(
         keyCode: Int, event: KeyEvent?
     ) = HardwareKey.match(keyCode)?.let { (hardwareKey, tempIncrease) ->
@@ -2033,7 +2064,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
             false -> tempIncrease
         }
 
-        val gestureAction = viewModel.getHardwareKeyAction(hardwareKey)
+        val gestureAction = getHardwareKeyAction(hardwareKey)
 
         if (gestureAction.isTwoWayAction && !hardwareKey.isTwoWayKey) {
             Log.wtf(
@@ -2102,7 +2133,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
     private fun handleHardwareKeyUp(
         keyCode: Int, event: KeyEvent?
     ) = HardwareKey.match(keyCode)?.let { (hardwareKey, _) ->
-        val gestureAction = viewModel.getHardwareKeyAction(hardwareKey)
+        val gestureAction = getHardwareKeyAction(hardwareKey)
 
         if (gestureAction.isTwoWayAction && !hardwareKey.isTwoWayKey) {
             Log.wtf(
@@ -2114,7 +2145,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
         when (gestureAction) {
             GestureAction.SHUTTER -> {
-                if (viewModel.cameraMode.value != CameraMode.QR
+                // Videos are handled on key down, doing it again here would undo it
+                if (viewModel.cameraMode.value == CameraMode.PHOTO
                     && viewModel.isShutterButtonEnabled.value
                 ) {
                     shutterButton.performClick()
