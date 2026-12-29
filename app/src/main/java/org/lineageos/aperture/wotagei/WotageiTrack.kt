@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
  * @param title The name to show to the user
  * @param durationMs The duration of the whole track
  * @param offsetMs Where playback starts
+ * @param endMs Where playback ends, [durationMs] to play until the end of the track
  * @param mixWithMic Whether the microphone is kept underneath the music
  */
 data class WotageiTrack(
@@ -27,8 +28,16 @@ data class WotageiTrack(
     val title: String,
     val durationMs: Long,
     val offsetMs: Long,
+    val endMs: Long,
     val mixWithMic: Boolean,
 ) {
+    /**
+     * Where to cut the music, null to play until the end of the track. The duration comes from the
+     * file's metadata and may be slightly off, so it's not a reliable place to cut at.
+     */
+    val cutMs
+        get() = endMs.takeIf { it < durationMs }
+
     companion object {
         private val LOG_TAG = WotageiTrack::class.simpleName!!
 
@@ -77,6 +86,7 @@ data class WotageiTrack(
                     title = displayName(context, uri) ?: uri.lastPathSegment.orEmpty(),
                     durationMs = durationMs,
                     offsetMs = 0L,
+                    endMs = durationMs,
                     mixWithMic = false,
                 )
             }.onFailure {

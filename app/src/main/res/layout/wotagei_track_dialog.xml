@@ -11,56 +11,76 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:focusableInTouchMode="true"
         android:orientation="vertical"
         android:paddingHorizontal="24dp"
         android:paddingTop="16dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/wotagei_track_offset"
-            android:textSize="14sp" />
+        <org.lineageos.aperture.wotagei.WotageiTrimView
+            android:id="@+id/wotageiTrimView"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:importantForAccessibility="no" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
+            android:layout_marginTop="12dp"
+            android:gravity="top"
             android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/wotageiOffsetEarlierButton"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/wotagei_track_offset_earlier"
-                android:text="−"
-                tools:ignore="HardcodedText" />
-
-            <TextView
-                android:id="@+id/wotageiOffsetTextView"
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/wotageiStartInputLayout"
+                style="?attr/textInputOutlinedStyle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:gravity="center"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="24sp"
-                tools:text="0:42.5" />
+                android:hint="@string/wotagei_track_start">
 
-            <Button
-                android:id="@+id/wotageiOffsetLaterButton"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/wotageiStartEditText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:digits="0123456789:.,"
+                    android:imeOptions="actionDone"
+                    android:inputType="time"
+                    android:maxLines="1"
+                    android:selectAllOnFocus="true"
+                    tools:text="0:42.5" />
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/wotageiEndInputLayout"
+                style="?attr/textInputOutlinedStyle"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:contentDescription="@string/wotagei_track_offset_later"
-                android:text="+"
-                tools:ignore="HardcodedText" />
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:hint="@string/wotagei_track_end">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/wotageiEndEditText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:digits="0123456789:.,"
+                    android:imeOptions="actionDone"
+                    android:inputType="time"
+                    android:maxLines="1"
+                    android:selectAllOnFocus="true"
+                    tools:text="0:42.5" />
+
+            </com.google.android.material.textfield.TextInputLayout>
 
         </LinearLayout>
 
-        <SeekBar
-            android:id="@+id/wotageiOffsetSeekBar"
+        <TextView
+            android:id="@+id/wotageiSelectionTextView"
             android:layout_width="match_parent"
-            android:layout_height="48dp" />
+            android:layout_height="wrap_content"
+            android:layout_marginVertical="8dp"
+            android:textSize="14sp"
+            tools:text="0:42.0 selected of 3:45.2" />
 
         <Button
             android:id="@+id/wotageiPreviewButton"

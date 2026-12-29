@@ -101,6 +101,24 @@ class WotageiSettingsTest {
     }
 
     @Test
+    fun songTimesCanBeTypedInDifferentWays() {
+        assertEquals(83_400L, WotageiTime.parse("1:23.4"))
+        assertEquals(83_400L, WotageiTime.parse("83,4"))
+        assertEquals(83_400L, WotageiTime.parse(" 1:23.49 "))
+        assertEquals(60_000L, WotageiTime.parse("1:"))
+        assertEquals(5_000L, WotageiTime.parse("5"))
+        assertEquals(500L, WotageiTime.parse(".5"))
+
+        for (text in listOf("", ":", ".", "1:60", "1:234", "1:2:3", "1.2.3", "abc", "-5")) {
+            assertNull(text, WotageiTime.parse(text))
+        }
+
+        for (timeMs in listOf(0L, 900L, 59_900L, 60_000L, 754_300L)) {
+            assertEquals(timeMs, WotageiTime.parse(WotageiTime.format(timeMs)))
+        }
+    }
+
+    @Test
     fun syncIgnoresEncoderDelays() {
         // Start event at 1000, first frame captured at 1500, frames written 80 ms late
         val sync = WotageiTakeSync(startEventAtMs = 1000, trackPositionMs = 20_000)

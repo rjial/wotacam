@@ -542,6 +542,14 @@ class PreferencesRepository(
     ).asPreferenceHolder()
 
     /**
+     * Where the backing track ends in milliseconds, 0 to play all of it.
+     */
+    val wotageiTrackEnd = primitivePreference(
+        key = "wotagei_track_end",
+        defaultValue = 0L,
+    ).asPreferenceHolder()
+
+    /**
      * Whether the microphone is mixed with the backing track.
      */
     val wotageiTrackMixWithMic = primitivePreference(

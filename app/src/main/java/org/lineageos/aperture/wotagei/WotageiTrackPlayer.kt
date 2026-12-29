@@ -39,13 +39,21 @@ class WotageiTrackPlayer(private val context: Context) {
     val isActive
         get() = player != null
 
+    /**
+     * Whether the music is over.
+     */
+    val hasEnded
+        get() = player?.playbackState == Player.STATE_ENDED
+
     val positionMs
         get() = player?.currentPosition ?: 0L
 
     /**
-     * Start playing a track from its offset, replacing whatever is playing.
+     * Start playing the chosen part of a track, replacing whatever is playing.
+     *
+     * @param onFinished Called when the music is over or can't be played, but not on [stop]
      */
-    fun start(track: WotageiTrack) {
+    fun start(track: WotageiTrack, onFinished: () -> Unit = {}) {
         stop()
 
         val started = CompletableDeferred<Boolean>().also { this.started = it }
@@ -67,12 +75,30 @@ class WotageiTrackPlayer(private val context: Context) {
                         }
                     }
 
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (playbackState == Player.STATE_ENDED) {
+                            onFinished()
+                        }
+                    }
+
                     override fun onPlayerError(error: PlaybackException) {
                         Log.e(LOG_TAG, "Backing track playback failed", error)
                         started.complete(false)
+                        onFinished()
                     }
                 })
-                setMediaItem(MediaItem.fromUri(track.uri), track.offsetMs)
+                // Only the end is clipped, so positions stay relative to the whole track
+                setMediaItem(
+                    MediaItem.Builder()
+                        .setUri(track.uri)
+                        .setClippingConfiguration(
+                            MediaItem.ClippingConfiguration.Builder()
+                                .setEndPositionMs(track.cutMs ?: C.TIME_END_OF_SOURCE)
+                                .build()
+                        )
+                        .build(),
+                    track.offsetMs,
+                )
                 prepare()
                 play()
             }
@@ -100,6 +126,11 @@ class WotageiTrackPlayer(private val context: Context) {
      */
     suspend fun resumeInto(positionMs: Long) {
         val player = player ?: return
+
+        // The recording was paused after the music
+        if (hasEnded) {
+            return
+        }
 
         player.seekTo((positionMs - RESUME_PRE_ROLL_MS).coerceAtLeast(0L))
         player.play()

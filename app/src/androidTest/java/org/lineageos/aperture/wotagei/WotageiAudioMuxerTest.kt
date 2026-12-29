@@ -16,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.After
@@ -117,6 +118,20 @@ class WotageiAudioMuxerTest {
     }
 
     @Test
+    fun musicStopsAtTheChosenEnd() {
+        // The tone starts at 3 s and gets cut at 5 s, so it's at 1 s to 3 s in the video
+        for (mixWithMic in listOf(false, true)) {
+            val uri = muxSuccessfully("track.mp3", mixWithMic = mixWithMic, endMs = 5000)
+            val audio = decodeAudio(uri)
+
+            assertEquals(96, countVideoFrames(uri))
+            assertTrue(audio.amplitude(1000.0, 2800) > 0.25)
+            assertTrue(audio.amplitude(1000.0, 3200) < 0.01)
+            assertEquals(mixWithMic, audio.amplitude(300.0, 3500) > 0.1)
+        }
+    }
+
+    @Test
     fun failureKeepsOriginalVideo() {
         val video = insertVideo()
         val broken = File(context.cacheDir, "broken.mp3").apply { writeText("not audio") }
@@ -155,6 +170,7 @@ class WotageiAudioMuxerTest {
         asset: String,
         trackStartMs: Long = 2000,
         mixWithMic: Boolean = false,
+        endMs: Long = 8000,
     ): Uri {
         val video = insertVideo()
         val track = File(context.cacheDir, asset)
@@ -166,14 +182,34 @@ class WotageiAudioMuxerTest {
         assertNotNull("$asset is not readable", details)
         assertTrue("${details!!.durationMs}", abs(details.durationMs - 8000) <= 300)
 
-        val result = mux(video, track, trackStartMs, mixWithMic)
+        checkWaveform(details)
+
+        val result = mux(video, track, trackStartMs, mixWithMic, endMs)
         assertTrue("$result", result is WotageiAudioMuxer.Result.Success)
         assertFalse("The original video should be gone", exists(video))
 
         return (result as WotageiAudioMuxer.Result.Success).uri.also(createdVideos::add)
     }
 
-    private fun mux(video: Uri, track: File, trackStartMs: Long, mixWithMic: Boolean) =
+    /**
+     * One bar per 100 ms, silent up to 3 s and loud from there.
+     */
+    private fun checkWaveform(track: WotageiTrack) {
+        val peaks = runBlocking { WotageiWaveform.read(context, track, 80).last() }
+
+        assertEquals(80, peaks.size)
+        val message = peaks.joinToString()
+        assertTrue(message, peaks.take(28).all { it < 0.05f })
+        assertTrue(message, peaks.slice(32..75).all { it > 0.8f })
+    }
+
+    private fun mux(
+        video: Uri,
+        track: File,
+        trackStartMs: Long,
+        mixWithMic: Boolean,
+        endMs: Long = 8000,
+    ) =
         runBlocking {
             withContext(Dispatchers.Main) {
                 muxer.mux(
@@ -184,6 +220,7 @@ class WotageiAudioMuxerTest {
                             title = track.name,
                             durationMs = 8000,
                             offsetMs = 0,
+                            endMs = endMs,
                             mixWithMic = mixWithMic,
                         ),
                         trackStartMs = trackStartMs,

@@ -69,7 +69,10 @@ class WotageiController(
         preferencesRepository.wotageiTrackUri,
         preferencesRepository.wotageiTrackTitle,
         preferencesRepository.wotageiTrackDuration,
-        preferencesRepository.wotageiTrackOffset,
+        combine(
+            preferencesRepository.wotageiTrackOffset,
+            preferencesRepository.wotageiTrackEnd,
+        ) { offsetMs, endMs -> offsetMs to endMs },
         preferencesRepository.wotageiTrackMixWithMic,
     ) { _, _, _, _, _ -> readTrack() }
         .stateIn(
@@ -109,6 +112,7 @@ class WotageiController(
         preferencesRepository.wotageiTrackTitle.value = track.title
         preferencesRepository.wotageiTrackDuration.value = track.durationMs
         preferencesRepository.wotageiTrackOffset.value = track.offsetMs
+        preferencesRepository.wotageiTrackEnd.value = track.endMs
         preferencesRepository.wotageiTrackMixWithMic.value = track.mixWithMic
         preferencesRepository.wotageiTrackUri.value = track.uri.toString()
     }
@@ -139,7 +143,8 @@ class WotageiController(
 
         val track = takeTrack ?: return true
 
-        if (!player.isActive) {
+        // Start over if the chosen part is shorter than the countdown
+        if (!player.isActive || player.hasEnded) {
             player.start(track)
         }
 
@@ -202,6 +207,7 @@ class WotageiController(
                     val uri = event.outputResults.outputUri
                     if (event.error != VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA
                         && uri != Uri.EMPTY
+                        && takeSync.trackStartMs < track.endMs
                     ) {
                         muxer.enqueue(WotageiAudioMuxer.Take(uri, track, takeSync.trackStartMs))
                     }
@@ -244,11 +250,17 @@ class WotageiController(
     }
 
     private fun readTrack() = preferencesRepository.wotageiTrackUri.value?.let {
+        val durationMs = preferencesRepository.wotageiTrackDuration.value
+        val offsetMs = preferencesRepository.wotageiTrackOffset.value
+
         WotageiTrack(
             uri = Uri.parse(it),
             title = preferencesRepository.wotageiTrackTitle.value,
-            durationMs = preferencesRepository.wotageiTrackDuration.value,
-            offsetMs = preferencesRepository.wotageiTrackOffset.value,
+            durationMs = durationMs,
+            offsetMs = offsetMs,
+            // Not set, or halfway through switching to another track
+            endMs = preferencesRepository.wotageiTrackEnd.value
+                .takeIf { endMs -> endMs in offsetMs + 1..durationMs } ?: durationMs,
             mixWithMic = preferencesRepository.wotageiTrackMixWithMic.value,
         )
     }

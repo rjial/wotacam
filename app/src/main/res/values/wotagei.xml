@@ -67,10 +67,13 @@
     <string name="wotagei_audio_track">TRACK</string>
 
     <!-- Backing track -->
-    <string name="wotagei_track_offset">Start the song at</string>
-    <string name="wotagei_track_offset_earlier">Start 0.1 seconds earlier</string>
-    <string name="wotagei_track_offset_later">Start 0.1 seconds later</string>
-    <string name="wotagei_track_preview">Listen from here</string>
+    <string name="wotagei_track_start">Start</string>
+    <string name="wotagei_track_end">End</string>
+    <string name="wotagei_track_selection">%1$s selected of %2$s</string>
+    <string name="wotagei_track_time_invalid">Type a time like 1:23.4</string>
+    <string name="wotagei_track_time_too_late">The song ends at %1$s</string>
+    <string name="wotagei_track_time_too_short">Must be at least 1 second after the start</string>
+    <string name="wotagei_track_preview">Play this part</string>
     <string name="wotagei_track_preview_stop">Stop</string>
     <string name="wotagei_track_mix">Mix with mic</string>
     <string name="wotagei_track_mix_summary">Keep calls and shouts softly underneath the music. When off, the video only has the song.</string>

@@ -156,7 +156,10 @@ class WotageiAudioMuxer(
                 .setClippingConfiguration(
                     MediaItem.ClippingConfiguration.Builder()
                         .setStartPositionMs(take.trackStartMs)
-                        .setEndPositionMs(take.trackStartMs + videoDurationMs)
+                        .setEndPositionMs(
+                            (take.trackStartMs + videoDurationMs)
+                                .coerceAtMost(take.track.cutMs ?: Long.MAX_VALUE)
+                        )
                         .build()
                 )
                 .build()

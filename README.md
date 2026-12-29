@@ -16,7 +16,8 @@ A video camera for wotagei (glowstick dance), built for dark venues. It is a mod
 - **Live ISO slider**, 100 to 3200, also while recording. Above ISO 1600 it warns about noise.
 - **Presets**: Outdoor Night (ISO 800), Very Dark (ISO 1600), Dim Studio (ISO 320).
 - **Audio**: microphone, silent, or a backing track.
-- **Backing track**: pick a file and a start offset. The track plays from the countdown on, and is
+- **Backing track**: pick a file, then drag the handles on its waveform or type the
+  times to choose where it starts and ends. The chosen part plays from the countdown on, and is
   merged into the finished video as AAC, replacing the microphone or mixed with it.
 - **Grids**: off, thirds, duo, trio, group and 2 to 6 custom lanes. Preview only, never recorded.
 
@@ -25,7 +26,9 @@ compensation instead.
 
 ## Good to know
 
-- The backing track starts at the chosen offset when the countdown starts. With a timer, the video
+- When the chosen part of the song is over the recording goes on without music. If the part is
+  shorter than the countdown, it starts over when the recording starts.
+- The backing track starts at the chosen time when the countdown starts. With a timer, the video
   itself therefore starts later in the song.
 - The merged video is saved to `DCIM/Camera` as `<name>-wotagei.mp4` and replaces the raw recording.
   If the merge fails, the raw recording is kept.

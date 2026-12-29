@@ -401,6 +401,7 @@ class WotageiHud(
         trackDialog = track?.let {
             WotageiTrackDialog(
                 activity,
+                activity.lifecycleScope,
                 it,
                 wotagei.player,
                 onTrackChanged = wotagei::setTrack,
