@@ -50,6 +50,7 @@ class WotageiHud(
 
     // Views
     private val audioButton by lazy { activity.findViewById<Button>(R.id.wotageiAudioButton) }
+    private val buttonsLayout by lazy { activity.findViewById<View>(R.id.wotageiButtonsLayout) }
     private val controlsLayout by lazy { activity.findViewById<View>(R.id.wotageiControlsLayout) }
     private val exposureLayout by lazy { activity.findViewById<View>(R.id.wotageiExposureLayout) }
     private val exposureSeekBar by lazy { activity.findViewById<SeekBar>(R.id.wotageiExposureSeekBar) }
@@ -212,19 +213,22 @@ class WotageiHud(
         }
 
         launch {
+            // Nothing but the exposure can be changed during a take, don't cover the stage
             viewModel.cameraState.collect { cameraState ->
-                // ISO stays available while recording
-                for (button in listOf(modeButton, presetButton, audioButton, trackButton)) {
-                    button.isEnabled = cameraState == CameraState.IDLE
-                }
+                buttonsLayout.isVisible = cameraState == CameraState.IDLE
             }
         }
 
         launch {
-            combine(viewModel.gridMode, viewModel.wotageiGridLanes) { gridMode, lanes ->
-                gridMode to lanes
-            }.collect { (gridMode, lanes) ->
-                lanesLayout.isVisible = gridMode == GridMode.CUSTOM_LANES
+            combine(viewModel.gridMode, viewModel.cameraState) { gridMode, cameraState ->
+                gridMode == GridMode.CUSTOM_LANES && cameraState == CameraState.IDLE
+            }.collect {
+                lanesLayout.isVisible = it
+            }
+        }
+
+        launch {
+            viewModel.wotageiGridLanes.collect { lanes ->
                 lanesTextView.text = activity.resources.getQuantityString(
                     R.plurals.wotagei_lanes, lanes, lanes,
                 )
@@ -259,6 +263,9 @@ class WotageiHud(
             audioButton,
             trackButton,
             exposureTextView,
+            lanesDecreaseButton,
+            lanesTextView,
+            lanesIncreaseButton,
         )) {
             view.smoothRotate(compensationValue)
         }

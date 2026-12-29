@@ -65,13 +65,12 @@
 
         <TextView
             android:id="@+id/wotageiLanesTextView"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:gravity="center"
-            android:minWidth="64dp"
             android:textColor="@color/wotagei_text"
             android:textSize="12sp"
-            tools:text="5 lanes" />
+            tools:text="5\nlanes" />
 
         <Button
             android:id="@+id/wotageiLanesIncreaseButton"
@@ -124,6 +123,7 @@
 
         <!-- Square buttons, so they still fit when they rotate with the device -->
         <LinearLayout
+            android:id="@+id/wotageiButtonsLayout"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal">

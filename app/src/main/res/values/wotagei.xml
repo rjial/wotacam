@@ -87,8 +87,8 @@
     <string name="wotagei_grid_group">GRID GROUP</string>
     <string name="wotagei_grid_custom">GRID CUSTOM</string>
     <plurals name="wotagei_lanes">
-        <item quantity="one">%1$d lane</item>
-        <item quantity="other">%1$d lanes</item>
+        <item quantity="one">%1$d\nlane</item>
+        <item quantity="other">%1$d\nlanes</item>
     </plurals>
     <string name="wotagei_lanes_decrease">Fewer lanes</string>
     <string name="wotagei_lanes_increase">More lanes</string>
