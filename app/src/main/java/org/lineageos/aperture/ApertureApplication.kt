@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture
@@ -14,14 +16,16 @@ import org.lineageos.aperture.repositories.CameraRepository
 import org.lineageos.aperture.repositories.MediaRepository
 import org.lineageos.aperture.repositories.OverlaysRepository
 import org.lineageos.aperture.repositories.PreferencesRepository
+import org.lineageos.aperture.wotagei.WotageiAudioMuxer
 
 class ApertureApplication : Application() {
-    private val coroutineScope = MainScope()
+    val coroutineScope = MainScope()
 
     val cameraRepository by lazy { CameraRepository(this, coroutineScope, overlaysRepository) }
     val mediaRepository by lazy { MediaRepository(this) }
     val overlaysRepository by lazy { OverlaysRepository(this) }
     val preferencesRepository by lazy { PreferencesRepository(this, coroutineScope) }
+    val wotageiAudioMuxer by lazy { WotageiAudioMuxer(this, coroutineScope) }
 
     @SuppressLint("RestrictedApi")
     override fun onCreate() {

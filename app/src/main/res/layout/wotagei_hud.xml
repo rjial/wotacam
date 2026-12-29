@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The Wotagei Camera contributors
+     SPDX-License-Identifier: Apache-2.0
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/wotageiHud"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingBottom="8dp">
+
+    <!-- Backing track export progress -->
+    <LinearLayout
+        android:id="@+id/wotageiMuxLayout"
+        android:layout_width="240dp"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
+        android:background="@drawable/wotagei_control_background"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="8dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:text="@string/wotagei_mux_progress"
+            android:textColor="@color/wotagei_text"
+            android:textSize="12sp" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/wotageiMuxProgressIndicator"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:indicatorColor="@color/wotagei_accent"
+            app:trackColor="@color/wotagei_outline"
+            app:trackThickness="2dp" />
+
+    </LinearLayout>
+
+    <!-- Custom grid lanes stepper -->
+    <LinearLayout
+        android:id="@+id/wotageiLanesLayout"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
+        android:background="@drawable/wotagei_control_background"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <Button
+            android:id="@+id/wotageiLanesDecreaseButton"
+            style="@style/Theme.Aperture.Camera.WotageiStepperButton"
+            android:contentDescription="@string/wotagei_lanes_decrease"
+            android:text="−"
+            tools:ignore="HardcodedText" />
+
+        <TextView
+            android:id="@+id/wotageiLanesTextView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:minWidth="64dp"
+            android:textColor="@color/wotagei_text"
+            android:textSize="12sp"
+            tools:text="5 lanes" />
+
+        <Button
+            android:id="@+id/wotageiLanesIncreaseButton"
+            style="@style/Theme.Aperture.Camera.WotageiStepperButton"
+            android:contentDescription="@string/wotagei_lanes_increase"
+            android:text="+"
+            tools:ignore="HardcodedText" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/wotageiControlsLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:id="@+id/wotageiExposureLayout"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/wotagei_control_background"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingEnd="4dp">
+
+            <TextView
+                android:id="@+id/wotageiExposureTextView"
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:gravity="center"
+                android:textColor="@color/wotagei_text"
+                android:textSize="12sp"
+                tools:text="ISO\n800" />
+
+            <SeekBar
+                android:id="@+id/wotageiExposureSeekBar"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:progressBackgroundTint="@color/wotagei_outline"
+                android:progressTint="@color/wotagei_accent"
+                android:thumbTint="@color/wotagei_accent" />
+
+        </LinearLayout>
+
+        <!-- Square buttons, so they still fit when they rotate with the device -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/wotageiModeButton"
+                style="@style/Theme.Aperture.Camera.WotageiButton"
+                android:drawableTop="@drawable/ic_wotagei_lightstick"
+                android:text="@string/wotagei_mode_on" />
+
+            <Button
+                android:id="@+id/wotageiPresetButton"
+                style="@style/Theme.Aperture.Camera.WotageiButton"
+                android:drawableTop="@drawable/ic_wotagei_preset"
+                android:text="@string/wotagei_preset_night_short" />
+
+            <Button
+                android:id="@+id/wotageiAudioButton"
+                style="@style/Theme.Aperture.Camera.WotageiButton"
+                android:drawableTop="@drawable/ic_mic_on"
+                android:text="@string/wotagei_audio_mic" />
+
+            <Button
+                android:id="@+id/wotageiTrackButton"
+                style="@style/Theme.Aperture.Camera.WotageiButton"
+                android:drawableTop="@drawable/ic_wotagei_track"
+                android:visibility="gone"
+                tools:text="00:42"
+                tools:visibility="visible" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>

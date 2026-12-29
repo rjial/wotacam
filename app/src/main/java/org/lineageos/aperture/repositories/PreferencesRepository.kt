@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.repositories
@@ -38,6 +40,9 @@ import org.lineageos.aperture.models.ShadingMode
 import org.lineageos.aperture.models.TimerMode
 import org.lineageos.aperture.models.VideoDynamicRange
 import org.lineageos.aperture.models.VideoMirrorMode
+import org.lineageos.aperture.wotagei.WotageiGrid
+import org.lineageos.aperture.wotagei.WotageiIso
+import org.lineageos.aperture.wotagei.WotageiShutterSpeed
 
 /**
  * User preferences repository.
@@ -85,7 +90,7 @@ class PreferencesRepository(
      */
     val lastCameraMode = enumPreference(
         key = "last_camera_mode",
-        defaultValue = CameraMode.PHOTO,
+        defaultValue = CameraMode.VIDEO,
         enumMapper = {
             when (it) {
                 CameraMode.PHOTO -> "photo"
@@ -105,6 +110,10 @@ class PreferencesRepository(
             when (it) {
                 GridMode.OFF -> "off"
                 GridMode.ON_3 -> "on_3"
+                GridMode.DUO -> "duo"
+                GridMode.TRIO -> "trio"
+                GridMode.GROUP -> "group"
+                GridMode.CUSTOM_LANES -> "custom_lanes"
                 GridMode.ON_4 -> "on_4"
                 GridMode.ON_GOLDEN_RATIO -> "on_goldenratio"
             }
@@ -466,6 +475,79 @@ class PreferencesRepository(
             defaultValue = it.isTwoWayKey,
         ).asPreferenceHolder()
     }
+
+    /**
+     * The ISO used by the wotagei mode.
+     */
+    val wotageiIso = primitivePreference(
+        key = "wotagei_iso",
+        defaultValue = WotageiIso.DEFAULT,
+    ).asPreferenceHolder()
+
+    /**
+     * The [WotageiShutterSpeed] used by the wotagei mode.
+     */
+    val wotageiShutterSpeed = enumPreference(
+        key = "wotagei_shutter_speed",
+        defaultValue = WotageiShutterSpeed.DEFAULT,
+        enumMapper = { it.denominator.toString() },
+    ).asPreferenceHolder()
+
+    /**
+     * The number of lanes of [GridMode.CUSTOM_LANES].
+     */
+    val wotageiGridLanes = primitivePreference(
+        key = "wotagei_grid_lanes",
+        defaultValue = WotageiGrid.DEFAULT_CUSTOM_LANES,
+    ).asPreferenceHolder()
+
+    /**
+     * Whether videos get the backing track.
+     */
+    val wotageiTrackEnabled = primitivePreference(
+        key = "wotagei_track_enabled",
+        defaultValue = false,
+    ).asPreferenceHolder()
+
+    /**
+     * The URI of the backing track.
+     */
+    val wotageiTrackUri = primitivePreference<String?>(
+        key = "wotagei_track_uri",
+        defaultValue = null,
+    ).asPreferenceHolder()
+
+    /**
+     * The name of the backing track.
+     */
+    val wotageiTrackTitle = primitivePreference(
+        key = "wotagei_track_title",
+        defaultValue = "",
+    ).asPreferenceHolder()
+
+    /**
+     * The duration of the backing track in milliseconds.
+     */
+    val wotageiTrackDuration = primitivePreference(
+        key = "wotagei_track_duration",
+        defaultValue = 0L,
+    ).asPreferenceHolder()
+
+    /**
+     * Where the backing track starts in milliseconds.
+     */
+    val wotageiTrackOffset = primitivePreference(
+        key = "wotagei_track_offset",
+        defaultValue = 0L,
+    ).asPreferenceHolder()
+
+    /**
+     * Whether the microphone is mixed with the backing track.
+     */
+    val wotageiTrackMixWithMic = primitivePreference(
+        key = "wotagei_track_mix_with_mic",
+        defaultValue = false,
+    ).asPreferenceHolder()
 
     private fun <T> Preference<T>.preferenceFlow() = sharedPreferences.preferenceFlow(
         key, getter = { getValue(sharedPreferences) }

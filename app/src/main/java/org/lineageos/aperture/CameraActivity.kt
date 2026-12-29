@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture
@@ -78,6 +80,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -137,6 +141,8 @@ import org.lineageos.aperture.utils.GoogleLensUtils
 import org.lineageos.aperture.utils.PermissionsManager
 import org.lineageos.aperture.utils.ShortcutsUtils
 import org.lineageos.aperture.viewmodels.CameraViewModel
+import org.lineageos.aperture.wotagei.WotageiHud
+import org.lineageos.aperture.wotagei.setWotageiExposure
 import java.io.ByteArrayInputStream
 import java.io.FileNotFoundException
 import java.io.InputStream
@@ -271,6 +277,13 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
             }
         }
     }
+
+    private val wotageiHud = WotageiHud(
+        activity = this,
+        getViewModel = { viewModel },
+        runUnlocked = ::dismissKeyguardAndRun,
+        onVideoReady = ::onCapturedMedia,
+    )
 
     // Permissions
     private val permissionsManager = PermissionsManager(this)
@@ -440,6 +453,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         micButton.setOnClickListener { viewModel.toggleVideoMicrophoneEnabled() }
         settingsButton.setOnClickListener { openSettings() }
 
+        wotageiHud.setup()
+
         // Set secondary bottom bar button callbacks
         proButton.setOnClickListener {
             secondaryTopBarLayout.slide()
@@ -463,7 +478,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
             // Reset exposure level to 0 EV
             viewModel.setExposureCompensationLevel(0.5f)
 
-            exposureLevel.isVisible = true
+            // Exposure compensation does nothing when the exposure is manual
+            exposureLevel.isVisible = !isWotageiExposureActive()
             handler.removeMessages(MSG_HIDE_EXPOSURE_SLIDER)
             handler.sendMessageDelayed(handler.obtainMessage(MSG_HIDE_EXPOSURE_SLIDER), 2000)
 
@@ -521,6 +537,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                 CameraMode.PHOTO -> startShutterAnimation(ShutterAnimation.PhotoCapture)
                 CameraMode.VIDEO -> {
                     if (countDownView.cancelCountDown()) {
+                        viewModel.wotagei.onCountdownCancelled()
                         viewModel.cameraState.value = CameraState.IDLE
                         startShutterAnimation(ShutterAnimation.VideoEnd)
                         return@setOnClickListener
@@ -632,6 +649,19 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         }
     }
 
+    override fun onStop() {
+        wotageiHud.onStop()
+
+        // Don't leave the backing track playing in background
+        if (viewModel.cameraMode.value == CameraMode.VIDEO && countDownView.cancelCountDown()) {
+            viewModel.wotagei.onCountdownCancelled()
+            viewModel.cameraState.value = CameraState.IDLE
+            startShutterAnimation(ShutterAnimation.VideoEnd)
+        }
+
+        super.onStop()
+    }
+
     override fun onDestroy() {
         // Detach CameraController from ScreenFlashView
         screenFlashView.setController(null)
@@ -659,6 +689,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
     protected open fun overrideInitialCameraMode(): CameraMode? = null
 
     private fun CoroutineScope.loadData() {
+        with(wotageiHud) { observe() }
+
         launch {
             viewModel.event.collect { event ->
                 when (event) {
@@ -670,6 +702,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
                     is Event.FlipCameraAnimation ->
                         (flipCameraButton.drawable as AnimatedVectorDrawable).start()
+
+                    is Event.WotageiTrackPlaybackFailed -> {
+                        startShutterAnimation(ShutterAnimation.VideoEnd)
+                        Toast.makeText(
+                            this@CameraActivity,
+                            R.string.wotagei_track_playback_failed,
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
 
                     is Event.PhotoCaptureStatus -> when (event) {
                         is Event.PhotoCaptureStatus.CaptureStarted -> {
@@ -709,6 +750,13 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         launch {
             viewModel.cameraConfiguration.collectLatest { cameraConfiguration ->
                 bindCameraUseCases(cameraConfiguration)
+            }
+        }
+
+        launch {
+            // The current value gets applied when the camera is bound
+            viewModel.wotagei.exposure.drop(1).collect {
+                updateCaptureRequestOptions(viewModel.cameraConfiguration.first())
             }
         }
 
@@ -898,6 +946,11 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                 exposureLevel.screenRotation = screenRotation
                 zoomLevel.screenRotation = screenRotation
 
+                // Keep the grid lanes upright
+                gridView.screenRotation = screenRotation
+
+                wotageiHud.setScreenRotation(screenRotation)
+
                 // Rotate info chip
                 islandView.setScreenRotation(screenRotation)
 
@@ -1001,6 +1054,10 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                     when (gridMode) {
                         GridMode.OFF -> R.drawable.ic_grid_3x3_off
                         GridMode.ON_3 -> R.drawable.ic_grid_3x3
+                        GridMode.DUO -> R.drawable.ic_wotagei_grid_duo
+                        GridMode.TRIO -> R.drawable.ic_wotagei_grid_trio
+                        GridMode.GROUP -> R.drawable.ic_wotagei_grid_group
+                        GridMode.CUSTOM_LANES -> R.drawable.ic_wotagei_grid_custom
                         GridMode.ON_4 -> R.drawable.ic_grid_4x4
                         GridMode.ON_GOLDEN_RATIO -> R.drawable.ic_grid_goldenratio
                     },
@@ -1011,10 +1068,20 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                     when (gridMode) {
                         GridMode.OFF -> R.string.grid_off
                         GridMode.ON_3 -> R.string.grid_on_3
+                        GridMode.DUO -> R.string.wotagei_grid_duo
+                        GridMode.TRIO -> R.string.wotagei_grid_trio
+                        GridMode.GROUP -> R.string.wotagei_grid_group
+                        GridMode.CUSTOM_LANES -> R.string.wotagei_grid_custom
                         GridMode.ON_4 -> R.string.grid_on_4
                         GridMode.ON_GOLDEN_RATIO -> R.string.grid_on_goldenratio
                     }
                 )
+            }
+        }
+
+        launch {
+            viewModel.wotageiGridLanes.collectLatest { lanes ->
+                gridView.customLanes = lanes
             }
         }
 
@@ -1634,41 +1701,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         lifecycleScope.launch {
             viewModel.cameraController.initializationFuture.await()
 
-            val camera2CameraControl = viewModel.cameraController.camera2CameraControl ?: run {
-                Log.wtf(LOG_TAG, "Camera2CameraControl not available even with camera ready?")
-                return@launch
-            }
-
-            val camera2Options = cameraConfiguration.camera2Options
-
-            // Set Camera2 CaptureRequest options
-            camera2CameraControl.setCaptureRequestOptions(CaptureRequestOptions.Builder()
-                .setFrameRate(
-                    when (cameraConfiguration) {
-                        is CameraConfiguration.Video -> cameraConfiguration.videoFrameRate
-                        else -> null
-                    }
-                )
-                .setVideoStabilizationMode(
-                    when (cameraConfiguration) {
-                        is CameraConfiguration.Video -> when (
-                            cameraConfiguration.enableVideoStabilization
-                        ) {
-                            true -> VideoStabilizationMode.getMode(cameraConfiguration.camera)
-                            false -> null
-                        }
-
-                        else -> null
-                    } ?: VideoStabilizationMode.OFF
-                )
-                .setEdgeMode(camera2Options.edgeMode)
-                .setNoiseReductionMode(camera2Options.noiseReductionMode)
-                .setShadingMode(camera2Options.shadingMode)
-                .setColorCorrectionAberrationMode(camera2Options.colorCorrectionAberrationMode)
-                .setDistortionCorrectionMode(camera2Options.distortionCorrectionMode)
-                .setHotPixelMode(camera2Options.hotPixelMode)
-                .build()
-            )
+            updateCaptureRequestOptions(cameraConfiguration)
         }
 
         // Restore settings that can be set on the fly
@@ -1676,6 +1709,58 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
         // Reset exposure level
         viewModel.setExposureCompensationLevel(0.5f)
+    }
+
+    private fun isWotageiExposureActive() = viewModel.cameraMode.value == CameraMode.VIDEO
+            && viewModel.wotagei.exposure.value != null
+            && viewModel.lenses.value.first?.wotageiCapabilities?.supportsManualExposure == true
+
+    /**
+     * Set the Camera2 options, can be called at any time without rebinding the camera.
+     */
+    private fun updateCaptureRequestOptions(cameraConfiguration: CameraConfiguration) {
+        val camera2CameraControl = viewModel.cameraController.camera2CameraControl ?: run {
+            Log.wtf(LOG_TAG, "Camera2CameraControl not available even with camera ready?")
+            return
+        }
+
+        val camera2Options = cameraConfiguration.camera2Options
+
+        // Set Camera2 CaptureRequest options
+        camera2CameraControl.setCaptureRequestOptions(CaptureRequestOptions.Builder()
+            .setFrameRate(
+                when (cameraConfiguration) {
+                    is CameraConfiguration.Video -> cameraConfiguration.videoFrameRate
+                    else -> null
+                }
+            )
+            .setVideoStabilizationMode(
+                when (cameraConfiguration) {
+                    is CameraConfiguration.Video -> when (
+                        cameraConfiguration.enableVideoStabilization
+                    ) {
+                        true -> VideoStabilizationMode.getMode(cameraConfiguration.camera)
+                        false -> null
+                    }
+
+                    else -> null
+                } ?: VideoStabilizationMode.OFF
+            )
+            .setEdgeMode(camera2Options.edgeMode)
+            .setNoiseReductionMode(camera2Options.noiseReductionMode)
+            .setShadingMode(camera2Options.shadingMode)
+            .setColorCorrectionAberrationMode(camera2Options.colorCorrectionAberrationMode)
+            .setDistortionCorrectionMode(camera2Options.distortionCorrectionMode)
+            .setHotPixelMode(camera2Options.hotPixelMode)
+            .setWotageiExposure(
+                when (cameraConfiguration) {
+                    is CameraConfiguration.Video -> viewModel.wotagei.exposure.value
+                    else -> null
+                },
+                cameraConfiguration.camera.wotageiCapabilities,
+            )
+            .build()
+        )
     }
 
     private fun updateGalleryButton(uri: Uri?, fromCapture: Boolean) {
@@ -1905,6 +1990,10 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
         val previousCameraState = viewModel.cameraState.value
         viewModel.cameraState.value = CameraState.COUNTDOWN
+
+        if (viewModel.cameraMode.value == CameraMode.VIDEO && !viewModel.inSingleCaptureMode.value) {
+            viewModel.wotagei.onCountdownStarted()
+        }
 
         countDownView.onPreviewAreaChanged(Rect().apply {
             viewFinder.getGlobalVisibleRect(this)

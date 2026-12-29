@@ -2,8 +2,25 @@
 <!--
      SPDX-FileCopyrightText: The LineageOS Project
      SPDX-License-Identifier: Apache-2.0
+
+     Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
 -->
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="@string/wotagei_header">
+
+        <ListPreference
+            app:defaultValue="25"
+            app:entries="@array/wotagei_shutter_speed_entries"
+            app:entryValues="@array/wotagei_shutter_speed_values"
+            app:iconSpaceReserved="false"
+            app:key="wotagei_shutter_speed"
+            app:title="@string/wotagei_shutter_speed_title"
+            app:useSimpleSummaryProvider="true" />
+
+    </PreferenceCategory>
 
     <PreferenceCategory
         app:iconSpaceReserved="false"

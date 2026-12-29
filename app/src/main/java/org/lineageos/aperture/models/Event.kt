@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.models
@@ -28,6 +30,11 @@ sealed interface Event {
      * Start the flip camera button animation.
      */
     data object FlipCameraAnimation : Event
+
+    /**
+     * The backing track can't be played, the recording didn't start.
+     */
+    data object WotageiTrackPlaybackFailed : Event
 
     /**
      * Photo capture event.

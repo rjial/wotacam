@@ -1,0 +1,272 @@
+/*
+ * SPDX-FileCopyrightText: The Wotagei Camera contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package org.lineageos.aperture.wotagei
+
+import android.content.Context
+import android.net.Uri
+import android.os.SystemClock
+import android.util.Log
+import androidx.camera.video.Recording
+import androidx.camera.video.VideoRecordEvent
+import androidx.camera.view.video.AudioConfig
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import org.lineageos.aperture.repositories.PreferencesRepository
+
+/**
+ * Wotagei state of a camera session.
+ *
+ * @param viewModelScope The scope of the camera session
+ * @param applicationScope A main thread scope that outlives the session. A recording gets finalized
+ *   after the session is gone if the user closes the app while recording
+ */
+class WotageiController(
+    context: Context,
+    viewModelScope: CoroutineScope,
+    private val applicationScope: CoroutineScope,
+    private val preferencesRepository: PreferencesRepository,
+    val muxer: WotageiAudioMuxer,
+) {
+    val player = WotageiTrackPlayer(context)
+
+    /**
+     * Whether video mode uses the wotagei camera settings. Deliberately not persisted, every
+     * launch starts ready to shoot wotagei.
+     */
+    val enabled = MutableStateFlow(true)
+
+    /**
+     * The exposure to use in video mode, null for Aperture's automatic one.
+     */
+    val exposure = combine(
+        enabled,
+        preferencesRepository.wotageiIso,
+        preferencesRepository.wotageiShutterSpeed,
+    ) { enabled, iso, shutterSpeed ->
+        WotageiExposure(iso, shutterSpeed).takeIf { enabled }
+    }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = WotageiExposure(
+                preferencesRepository.wotageiIso.value,
+                preferencesRepository.wotageiShutterSpeed.value,
+            ),
+        )
+
+    /**
+     * The imported backing track, whether or not it's in use.
+     */
+    val track = combine(
+        preferencesRepository.wotageiTrackUri,
+        preferencesRepository.wotageiTrackTitle,
+        preferencesRepository.wotageiTrackDuration,
+        preferencesRepository.wotageiTrackOffset,
+        preferencesRepository.wotageiTrackMixWithMic,
+    ) { _, _, _, _, _ -> readTrack() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = readTrack(),
+        )
+
+    val audioMode = combine(
+        preferencesRepository.wotageiTrackEnabled,
+        track,
+        preferencesRepository.videoMicMode,
+    ) { trackEnabled, track, micEnabled -> audioModeOf(trackEnabled, track, micEnabled) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = audioModeOf(
+                preferencesRepository.wotageiTrackEnabled.value,
+                track.value,
+                preferencesRepository.videoMicMode.value,
+            ),
+        )
+
+    // The take being recorded
+    private var takeTrack: WotageiTrack? = null
+    private var takeSync: WotageiTakeSync? = null
+    private var stopRequestedAtMs: Long? = null
+    private var pausedAtMs = 0L
+    private var resumeJob: Job? = null
+
+    fun setExposure(exposure: WotageiExposure) {
+        preferencesRepository.wotageiIso.value = exposure.iso
+        preferencesRepository.wotageiShutterSpeed.value = exposure.shutterSpeed
+    }
+
+    fun setTrack(track: WotageiTrack) {
+        preferencesRepository.wotageiTrackTitle.value = track.title
+        preferencesRepository.wotageiTrackDuration.value = track.durationMs
+        preferencesRepository.wotageiTrackOffset.value = track.offsetMs
+        preferencesRepository.wotageiTrackMixWithMic.value = track.mixWithMic
+        preferencesRepository.wotageiTrackUri.value = track.uri.toString()
+    }
+
+    fun setTrackEnabled(enabled: Boolean) {
+        preferencesRepository.wotageiTrackEnabled.value = enabled
+    }
+
+    /**
+     * Let the user hear the music while the countdown runs.
+     */
+    fun onCountdownStarted() {
+        if (audioMode.value == WotageiAudioMode.TRACK) {
+            track.value?.let(player::start)
+        }
+    }
+
+    fun onCountdownCancelled() = player.stop()
+
+    /**
+     * Get ready for a take. If a track is in use this returns once it's playing, so the video
+     * doesn't start in silence.
+     *
+     * @return False if the track can't be played
+     */
+    suspend fun prepareTake(): Boolean {
+        takeTrack = track.value?.takeIf { audioMode.value == WotageiAudioMode.TRACK }
+
+        val track = takeTrack ?: return true
+
+        if (!player.isActive) {
+            player.start(track)
+        }
+
+        return player.awaitStarted().also {
+            if (!it) {
+                player.stop()
+                takeTrack = null
+            }
+        }
+    }
+
+    /**
+     * Get the audio to record for the current take.
+     *
+     * @param default What to use without a backing track
+     */
+    @Suppress("MissingPermission")
+    fun takeAudioConfig(default: AudioConfig): AudioConfig = when (takeTrack?.mixWithMic) {
+        null -> default
+        true -> AudioConfig.create(true)
+        false -> AudioConfig.AUDIO_DISABLED
+    }
+
+    /**
+     * Follow the recording with the music. Can be called from any thread.
+     *
+     * @param elapsedRealtimeMs When the event was received
+     */
+    fun onVideoRecordEvent(event: VideoRecordEvent, elapsedRealtimeMs: Long) =
+        applicationScope.launch {
+            val track = takeTrack ?: return@launch
+
+            when (event) {
+                is VideoRecordEvent.Start -> {
+                    stopRequestedAtMs = null
+                    takeSync = WotageiTakeSync(
+                        elapsedRealtimeMs, player.positionAt(elapsedRealtimeMs)
+                    )
+                }
+
+                is VideoRecordEvent.Status -> {
+                    takeSync?.onVideoDuration(elapsedRealtimeMs, event.durationMs)
+                }
+
+                is VideoRecordEvent.Pause -> {
+                    pausedAtMs = player.positionAt(elapsedRealtimeMs)
+                    player.pause()
+                }
+
+                is VideoRecordEvent.Finalize -> {
+                    resumeJob?.cancel()
+                    player.stop()
+                    takeTrack = null
+
+                    val takeSync = takeSync ?: return@launch
+                    this@WotageiController.takeSync = null
+                    stopRequestedAtMs?.let { takeSync.onVideoDuration(it, event.durationMs) }
+                    Log.d(LOG_TAG, "Video starts at ${takeSync.trackStartMs} ms in the track")
+
+                    val uri = event.outputResults.outputUri
+                    if (event.error != VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA
+                        && uri != Uri.EMPTY
+                    ) {
+                        muxer.enqueue(WotageiAudioMuxer.Take(uri, track, takeSync.trackStartMs))
+                    }
+                }
+            }
+        }
+
+    /**
+     * Resume a paused recording. With a backing track the music starts slightly earlier, and the
+     * recording picks up exactly where it was in the song.
+     */
+    fun resume(recording: Recording) {
+        if (takeTrack == null) {
+            recording.resume()
+            return
+        }
+
+        if (resumeJob?.isActive == true) {
+            return
+        }
+
+        resumeJob = applicationScope.launch {
+            player.resumeInto(pausedAtMs)
+            recording.resume()
+        }
+    }
+
+    /**
+     * Must be called right before stopping a recording.
+     */
+    fun onStopRequested() {
+        // A stopped recording can't be resumed
+        resumeJob?.cancel()
+        stopRequestedAtMs = SystemClock.elapsedRealtime()
+    }
+
+    fun release() {
+        resumeJob?.cancel()
+        player.stop()
+    }
+
+    private fun readTrack() = preferencesRepository.wotageiTrackUri.value?.let {
+        WotageiTrack(
+            uri = Uri.parse(it),
+            title = preferencesRepository.wotageiTrackTitle.value,
+            durationMs = preferencesRepository.wotageiTrackDuration.value,
+            offsetMs = preferencesRepository.wotageiTrackOffset.value,
+            mixWithMic = preferencesRepository.wotageiTrackMixWithMic.value,
+        )
+    }
+
+    private fun audioModeOf(
+        trackEnabled: Boolean,
+        track: WotageiTrack?,
+        micEnabled: Boolean,
+    ) = when {
+        trackEnabled && track != null -> WotageiAudioMode.TRACK
+        micEnabled -> WotageiAudioMode.MIC
+        else -> WotageiAudioMode.SILENT
+    }
+
+    companion object {
+        private val LOG_TAG = WotageiController::class.simpleName!!
+
+        private val VideoRecordEvent.durationMs
+            get() = recordingStats.recordedDurationNanos / 1_000_000
+    }
+}

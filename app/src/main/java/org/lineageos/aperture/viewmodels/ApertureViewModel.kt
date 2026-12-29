@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.viewmodels
@@ -19,6 +21,12 @@ abstract class ApertureViewModel(application: Application) : AndroidViewModel(ap
     protected val mediaRepository = apertureApplication.mediaRepository
     protected val overlaysRepository = apertureApplication.overlaysRepository
     protected val preferencesRepository = apertureApplication.preferencesRepository
+    protected val wotageiAudioMuxer = apertureApplication.wotageiAudioMuxer
+
+    /**
+     * A scope for work that must outlive the view model.
+     */
+    protected val applicationScope = apertureApplication.coroutineScope
 
     @Suppress("EmptyMethod")
     final override fun <T : Application> getApplication() = super.getApplication<T>()

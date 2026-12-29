@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -17,11 +19,13 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "org.lineageos.aperture"
+        applicationId = "io.github.rjial.wotageicam"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -78,6 +82,7 @@ dependencies {
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.transformer)
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.preference)
     implementation(libs.androidx.recyclerview)
@@ -87,6 +92,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.guava)
     implementation(libs.zxing.core)
     implementation(libs.zxing.cpp.android)
+
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }
 
 configure<GenerateBpPluginExtension> {

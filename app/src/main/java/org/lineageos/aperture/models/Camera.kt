@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.models
@@ -24,6 +26,7 @@ import androidx.core.util.toClosedRange
 import androidx.lifecycle.asFlow
 import org.lineageos.aperture.ext.getSupportedModes
 import org.lineageos.aperture.repositories.OverlaysRepository
+import org.lineageos.aperture.wotagei.WotageiCapabilities
 import java.util.SortedMap
 import kotlin.reflect.safeCast
 
@@ -142,6 +145,8 @@ class Camera private constructor(
     }
 
     val supportsZsl = cameraInfo.isZslSupported
+
+    val wotageiCapabilities = WotageiCapabilities.from(camera2CameraInfo)
 
     val cameraXCameraState = cameraInfo.cameraState.asFlow<CameraState>()
 

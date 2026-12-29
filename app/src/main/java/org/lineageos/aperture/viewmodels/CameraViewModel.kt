@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for Wotagei Camera, a fork of LineageOS Aperture. See README.md for the list of changes.
  */
 
 package org.lineageos.aperture.viewmodels
@@ -15,6 +17,7 @@ import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import android.view.OrientationEventListener
 import androidx.camera.core.AspectRatio
@@ -78,6 +81,7 @@ import org.lineageos.aperture.models.DistortionCorrectionMode
 import org.lineageos.aperture.models.EdgeMode
 import org.lineageos.aperture.models.Event
 import org.lineageos.aperture.models.FlashMode
+import org.lineageos.aperture.models.FrameRate
 import org.lineageos.aperture.models.GridMode
 import org.lineageos.aperture.models.HardwareKey
 import org.lineageos.aperture.models.HotPixelMode
@@ -92,6 +96,9 @@ import org.lineageos.aperture.qr.QrImageAnalyzer
 import org.lineageos.aperture.repositories.CameraRepository
 import org.lineageos.aperture.utils.CameraSoundsUtils
 import org.lineageos.aperture.utils.StorageUtils
+import org.lineageos.aperture.wotagei.WotageiAudioMode
+import org.lineageos.aperture.wotagei.WotageiController
+import org.lineageos.aperture.wotagei.WotageiGrid
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -109,6 +116,17 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
 
     // Camera sounds
     val cameraSoundsUtils = CameraSoundsUtils(preferencesRepository)
+
+    /**
+     * Wotagei settings and backing track.
+     */
+    val wotagei = WotageiController(
+        applicationContext,
+        viewModelScope,
+        applicationScope,
+        preferencesRepository,
+        wotageiAudioMuxer,
+    )
 
     // Orientation
     private val orientation = callbackFlow {
@@ -431,6 +449,16 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
         )
 
     /**
+     * The number of lanes of [GridMode.CUSTOM_LANES].
+     */
+    val wotageiGridLanes = preferencesRepository.wotageiGridLanes
+        .stateIn(
+            viewModelScope,
+            started = SharingStarted.WhileSubscribed(),
+            initialValue = preferencesRepository.wotageiGridLanes.value
+        )
+
+    /**
      * Timer mode.
      */
     val timerMode = preferencesRepository.timerMode
@@ -710,14 +738,16 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
     /**
      * Video frame rate.
      */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val videoFrameRate = cameraConfiguration
-        .mapLatest { cameraConfiguration ->
-            when (cameraConfiguration) {
-                is CameraConfiguration.Video -> cameraConfiguration.videoFrameRate
-                else -> preferencesRepository.videoFrameRate.value
-            }
+    val videoFrameRate = combine(
+        cameraConfiguration,
+        wotagei.exposure,
+    ) { cameraConfiguration, wotageiExposure ->
+        when {
+            wotageiExposure != null -> FrameRate.FPS_24
+            cameraConfiguration is CameraConfiguration.Video -> cameraConfiguration.videoFrameRate
+            else -> preferencesRepository.videoFrameRate.value
         }
+    }
         .flowOn(Dispatchers.IO)
         .stateIn(
             scope = viewModelScope,
@@ -728,8 +758,9 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
     val isVideoFrameRateButtonEnabled = combine(
         cameraConfiguration,
         cameraState,
-    ) { cameraConfiguration, cameraState ->
-        cameraState == CameraState.IDLE && when (cameraConfiguration) {
+        wotagei.exposure,
+    ) { cameraConfiguration, cameraState, wotageiExposure ->
+        cameraState == CameraState.IDLE && wotageiExposure == null && when (cameraConfiguration) {
             is CameraConfiguration.Video -> {
                 val videoQualityInfo = cameraConfiguration.camera.supportedVideoQualities[
                     cameraConfiguration.videoQuality
@@ -801,8 +832,10 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
     val isVideoMicButtonEnabled = combine(
         cameraState,
         videoRecording,
-    ) { cameraState, videoRecording ->
-        cameraState == CameraState.IDLE || videoRecording?.isAudioSourceConfigured == true
+        wotagei.audioMode,
+    ) { cameraState, videoRecording, wotageiAudioMode ->
+        wotageiAudioMode != WotageiAudioMode.TRACK &&
+                (cameraState == CameraState.IDLE || videoRecording?.isAudioSourceConfigured == true)
     }
 
     /**
@@ -968,6 +1001,8 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
 
     override fun onCleared() {
         cameraController.unbind()
+
+        wotagei.release()
 
         cameraExecutor.shutdown()
 
@@ -1159,6 +1194,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
         if (cameraState.value != CameraState.IDLE) {
             if (cameraController.isRecording) {
                 // Stop the current recording session.
+                wotagei.onStopRequested()
                 videoRecording.value?.stop()
             }
             return
@@ -1183,12 +1219,21 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
         viewModelScope.launch {
             delay(delayTime)
 
+            // Other apps asking for a video get it as recorded, without a backing track
+            if (!inSingleCaptureMode.value && !wotagei.prepareTake()) {
+                cameraState.value = CameraState.IDLE
+                emitEvent(Event.WotageiTrackPlaybackFailed)
+                return@launch
+            }
+
             // Start recording
             videoRecording.value = cameraController.startRecording(
                 outputOptions,
-                videoAudioConfig,
+                wotagei.takeAudioConfig(videoAudioConfig),
                 cameraExecutor,
             ) {
+                wotagei.onVideoRecordEvent(it, SystemClock.elapsedRealtime())
+
                 viewModelScope.launch {
                     videoRecordEvent.emit(it)
                 }
@@ -1233,7 +1278,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
     fun onVideoRecordingStateButtonPress() {
         when (cameraState.value) {
             CameraState.RECORDING_VIDEO -> videoRecording.value?.pause()
-            CameraState.RECORDING_VIDEO_PAUSED -> videoRecording.value?.resume()
+            CameraState.RECORDING_VIDEO_PAUSED -> videoRecording.value?.let(wotagei::resume)
             else -> error(
                 "videoRecordingStateButton clicked while in invalid state: ${cameraState.value}"
             )
@@ -1372,6 +1417,14 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
         gridMode.value.next()?.let {
             preferencesRepository.lastGridMode.value = it
         }
+    }
+
+    /**
+     * Add or remove lanes from [GridMode.CUSTOM_LANES].
+     */
+    fun changeWotageiGridLanes(delta: Int) {
+        preferencesRepository.wotageiGridLanes.value =
+            (wotageiGridLanes.value + delta).coerceIn(WotageiGrid.CUSTOM_LANES_RANGE)
     }
 
     /**
