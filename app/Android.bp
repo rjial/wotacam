@@ -46,6 +46,7 @@ android_app {
         "androidx.lifecycle_lifecycle-runtime-ktx",
         "androidx.lifecycle_lifecycle-viewmodel-ktx",
         "Aperture_androidx.media3_media3-exoplayer",
+        "Aperture_androidx.media3_media3-transformer",
         "Aperture_androidx.media3_media3-ui",
         "androidx.preference_preference",
         "androidx.recyclerview_recyclerview",

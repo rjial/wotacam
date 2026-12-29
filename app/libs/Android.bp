@@ -344,6 +344,25 @@ android_library_import {
 }
 
 android_library_import {
+    name: "Aperture_androidx.media3_media3-effect",
+    aars: ["androidx/media3/media3-effect/1.11.1/media3-effect-1.11.1.aar"],
+    sdk_version: "37",
+    min_sdk_version: "26",
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+    static_libs: [
+        "androidx.annotation_annotation",
+        "androidx.concurrent_concurrent-futures",
+        "Aperture_androidx.media3_media3-common",
+        "Aperture_androidx.media3_media3-datasource",
+        "kotlin-stdlib",
+        "kotlinx_coroutines_guava",
+    ],
+}
+
+android_library_import {
     name: "Aperture_androidx.media3_media3-exoplayer",
     aars: ["androidx/media3/media3-exoplayer/1.11.1/media3-exoplayer-1.11.1.aar"],
     sdk_version: "37",
@@ -394,6 +413,26 @@ android_library_import {
         "androidx.annotation_annotation",
         "Aperture_androidx.media3_media3-common",
         "Aperture_androidx.media3_media3-container",
+    ],
+}
+
+android_library_import {
+    name: "Aperture_androidx.media3_media3-transformer",
+    aars: ["androidx/media3/media3-transformer/1.11.1/media3-transformer-1.11.1.aar"],
+    sdk_version: "37",
+    min_sdk_version: "26",
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+    static_libs: [
+        "androidx.annotation_annotation",
+        "androidx.concurrent_concurrent-futures",
+        "Aperture_androidx.media3_media3-container",
+        "Aperture_androidx.media3_media3-datasource",
+        "Aperture_androidx.media3_media3-effect",
+        "Aperture_androidx.media3_media3-exoplayer",
+        "Aperture_androidx.media3_media3-muxer",
     ],
 }
 
