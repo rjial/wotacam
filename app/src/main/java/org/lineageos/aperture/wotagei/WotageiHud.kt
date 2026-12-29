@@ -274,7 +274,7 @@ class WotageiHud(
         }
 
         launch {
-            wotagei.phoneSoundProblems.collect(::toast)
+            wotagei.audioProblems.collect(::toast)
         }
 
         launch {

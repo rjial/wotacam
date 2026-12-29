@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioPlaybackCaptureConfiguration
 import android.media.AudioRecord
 import android.media.projection.MediaProjection
@@ -20,6 +21,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.util.Log
+import android.view.KeyEvent
 import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
@@ -36,6 +38,8 @@ import java.io.IOException
  */
 class WotageiPhoneSound(private val context: Context) {
     private val directory = File(context.cacheDir, "wotagei-sound")
+
+    private val audioManager = context.getSystemService(AudioManager::class.java)
 
     private var projection: MediaProjection? = null
 
@@ -135,6 +139,25 @@ class WotageiPhoneSound(private val context: Context) {
         }.onFailure {
             Log.e(LOG_TAG, "Can't record the phone's sound", it)
         }.getOrNull()
+    }
+
+    /**
+     * Pause the other app until the recording starts. Does nothing if it isn't playing.
+     */
+    fun pauseOtherApp() = pressMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
+
+    /**
+     * Let the other app play. Does nothing if it already is. Whether there's sound right now can't
+     * tell, some apps keep their audio output open for a while after pausing.
+     */
+    fun playOtherApp() = pressMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
+
+    /**
+     * The system sends it to the app that played last, like the button of a headset.
+     */
+    private fun pressMediaKey(keyCode: Int) {
+        audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+        audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
     }
 
     /**

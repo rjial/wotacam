@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor
@@ -66,7 +67,8 @@ class WotageiAudioMuxer(
      *
      * @param videoUri The video as recorded, deleted once the version with music is saved
      * @param track The backing track
-     * @param trackStartMs The position of the track when the video starts
+     * @param trackStartMs The position of the track when the video starts. Before the chosen start
+     *   if the music starts after the video, that part is silent
      */
     data class Take(
         val videoUri: Uri,
@@ -150,12 +152,15 @@ class WotageiAudioMuxer(
     private suspend fun createComposition(take: Take): Composition {
         val videoDurationMs = withContext(Dispatchers.IO) { videoDurationMs(take.videoUri) }
 
+        val musicStartMs = maxOf(take.trackStartMs, take.track.offsetMs)
+        val silenceMs = musicStartMs - take.trackStartMs
+
         val track = EditedMediaItem.Builder(
             MediaItem.Builder()
                 .setUri(take.track.uri)
                 .setClippingConfiguration(
                     MediaItem.ClippingConfiguration.Builder()
-                        .setStartPositionMs(take.trackStartMs)
+                        .setStartPositionMs(musicStartMs)
                         .setEndPositionMs(
                             (take.trackStartMs + videoDurationMs)
                                 .coerceAtMost(take.track.cutMs ?: Long.MAX_VALUE)
@@ -187,7 +192,14 @@ class WotageiAudioMuxer(
                 true -> EditedMediaItemSequence.withAudioAndVideoFrom(listOf(video))
                 false -> EditedMediaItemSequence.withVideoFrom(listOf(video))
             },
-            EditedMediaItemSequence.withAudioFrom(listOf(track)),
+            EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+                .apply {
+                    if (silenceMs > 0) {
+                        addGap(silenceMs * 1000)
+                    }
+                }
+                .addItem(track)
+                .build(),
         )
             .setTransmuxVideo(true)
             .build()

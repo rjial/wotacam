@@ -118,6 +118,20 @@ class WotageiAudioMuxerTest {
     }
 
     @Test
+    fun musicStartsAfterTheVideo() {
+        // The chosen part starts at 500 ms in the video, with 500 ms of silence before the tone
+        for (asset in listOf("track.m4a", "track.mp3")) {
+            val uri = muxSuccessfully(asset, trackStartMs = 2000, offsetMs = 2500)
+            val audio = decodeAudio(uri)
+
+            assertEquals(96, countVideoFrames(uri))
+            val onsetMs = (0L..3900L step 5).first { audio.amplitude(1000.0, it) > 0.25 }
+            assertTrue("onset $onsetMs", abs(onsetMs - 1000) <= 40)
+            assertTrue(audio.amplitude(1000.0, 3500) > 0.4)
+        }
+    }
+
+    @Test
     fun musicStopsAtTheChosenEnd() {
         // The tone starts at 3 s and gets cut at 5 s, so it's at 1 s to 3 s in the video
         for (mixWithMic in listOf(false, true)) {
@@ -172,6 +186,7 @@ class WotageiAudioMuxerTest {
         trackStartMs: Long = 2000,
         mixWithMic: Boolean = false,
         endMs: Long = 8000,
+        offsetMs: Long = 0,
     ): Uri {
         val video = insertVideo()
         val track = File(context.cacheDir, asset)
@@ -185,7 +200,7 @@ class WotageiAudioMuxerTest {
 
         checkWaveform(details)
 
-        val result = mux(video, track, trackStartMs, mixWithMic, endMs)
+        val result = mux(video, track, trackStartMs, mixWithMic, endMs, offsetMs)
         assertTrue("$result", result is WotageiAudioMuxer.Result.Success)
         assertFalse("The original video should be gone", exists(video))
 
@@ -210,6 +225,7 @@ class WotageiAudioMuxerTest {
         trackStartMs: Long,
         mixWithMic: Boolean,
         endMs: Long = 8000,
+        offsetMs: Long = 0,
     ) =
         runBlocking {
             withContext(Dispatchers.Main) {
@@ -220,7 +236,7 @@ class WotageiAudioMuxerTest {
                             uri = Uri.fromFile(track),
                             title = track.name,
                             durationMs = 8000,
-                            offsetMs = 0,
+                            offsetMs = offsetMs,
                             endMs = endMs,
                             mixWithMic = mixWithMic,
                         ),

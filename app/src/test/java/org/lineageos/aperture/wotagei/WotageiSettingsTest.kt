@@ -212,22 +212,24 @@ class WotageiSettingsTest {
     @Test
     fun syncIgnoresEncoderDelays() {
         // Start event at 1000, first frame captured at 1500, frames written 80 ms late
-        val sync = WotageiTakeSync(startEventAtMs = 1000, trackPositionMs = 20_000)
-        assertEquals(20_000, sync.trackStartMs)
-
+        val sync = WotageiTakeSync()
         sync.onVideoDuration(atMs = 1580, durationMs = 0)
-        assertEquals(20_000, sync.trackStartMs)
+        assertNull(sync.trackStartMs)
 
+        // The first frame is at 1580 at the latest, the song starts at 20 s 120 ms later
         sync.onVideoDuration(atMs = 1700, durationMs = 100)
         sync.onVideoDuration(atMs = 1780, durationMs = 200)
-        assertEquals(20_580, sync.trackStartMs)
+        assertNull(sync.trackStartMs)
+        sync.onTrackPosition(atMs = 1750, positionMs = 20_000)
+        sync.onTrackPosition(atMs = 2700, positionMs = 21_000)
+        assertEquals(19_880L, sync.trackStartMs)
 
         // Paused for 5 seconds
         sync.onVideoDuration(atMs = 6880, durationMs = 300)
-        assertEquals(20_580, sync.trackStartMs)
+        assertEquals(19_880L, sync.trackStartMs)
 
         // Stop requested 10 ms after the last frame
         sync.onVideoDuration(atMs = 3510, durationMs = 2000)
-        assertEquals(20_510, sync.trackStartMs)
+        assertEquals(19_810L, sync.trackStartMs)
     }
 }

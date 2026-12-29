@@ -25,11 +25,12 @@ A video camera for wotagei (glowstick dance), built for dark venues. It is a mod
 - **Audio**: microphone, silent, the phone's sound, or a backing track. Tap the last icon above
   the shutter to choose between them, and to pick or trim the song.
 - **Backing track**: pick a file, then drag the handles on its waveform or type the
-  times to choose where it starts and ends. The chosen part plays from the countdown on, and is
+  times to choose where it starts and ends. The chosen part plays once the recording starts, and is
   merged into the finished video as AAC, replacing the microphone or mixed with it.
 - **Phone sound**: adds what another app plays to the video, without the noise of the room. Android 10
   or newer. Android asks for permission every time it's turned on, and other apps can refuse to be
-  recorded. Their video or music app has to keep playing, for example in split screen.
+  recorded. The other app has to keep playing, for example in split screen. Pause the song where it
+  should begin, it starts to play when the recording does.
 
 The first four icons above the shutter open one slider at a time, tapping the icon again closes it.
 The other controls are in the panel behind the button in the top left corner, together with
@@ -41,12 +42,12 @@ without a movable lens the focus icon is disabled.
 
 ## Good to know
 
-- The recording stops by itself when the chosen part of the song is over. If the part is shorter
-  than the countdown, it starts over when the recording starts.
-- The volume buttons are the shutter, except during a take with a backing track. There they change
+- The recording stops by itself when the chosen part of the song is over.
+- The volume buttons are the shutter, except during a take with music. There they change
   how loud the music plays.
-- The backing track starts at the chosen time when the countdown starts. With a timer, the video
-  itself therefore starts later in the song.
+- With a timer, the music waits for the countdown. It starts with the first frame of the video, so the
+  video begins with a fraction of a second of silence. An app that's already playing gets paused
+  when the countdown starts. Not every app lets others do that.
 - The merged video is saved to `DCIM/Camera` as `<name>-wotagei.mp4` and replaces the raw recording.
   If the merge fails, the raw recording is kept.
 - Wotagei mode is always on when the app starts, switching to auto lasts until it is closed.

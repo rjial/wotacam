@@ -18,24 +18,31 @@ package org.lineageos.aperture.wotagei
  * Time spent paused only makes a guess later, so it never wins.
  *
  * All times are [android.os.SystemClock.elapsedRealtime].
- *
- * @param startEventAtMs When the recording started according to CameraX
- * @param trackPositionMs What the track was playing at that time
  */
-class WotageiTakeSync(
-    private val startEventAtMs: Long,
-    private val trackPositionMs: Long,
-) {
+class WotageiTakeSync {
     private var firstFrameAtMs = Long.MAX_VALUE
 
     /**
-     * The position of the track at the first frame.
+     * When the track was, or would have been, at its beginning.
+     */
+    private var trackZeroAtMs: Long? = null
+
+    /**
+     * The position of the track at the first frame. The music starts after the video, so this is
+     * slightly before the chosen start, and may be negative. Null if the music never played.
      */
     val trackStartMs
-        get() = trackPositionMs + when (firstFrameAtMs) {
-            Long.MAX_VALUE -> 0L
-            else -> (firstFrameAtMs - startEventAtMs).coerceAtLeast(0L)
+        get() = trackZeroAtMs?.takeIf { firstFrameAtMs != Long.MAX_VALUE }?.let {
+            firstFrameAtMs - it
         }
+
+    /**
+     * Take note of what the track is playing at the given time. The last one counts, as players
+     * only know their exact position after a moment. Must not be called after a pause.
+     */
+    fun onTrackPosition(atMs: Long, positionMs: Long) {
+        trackZeroAtMs = atMs - positionMs
+    }
 
     /**
      * Take note of how long the video is at the given time.

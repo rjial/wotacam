@@ -436,7 +436,6 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
         shutterButton.setOnClickListener {
             if (countDownView.cancelCountDown()) {
-                viewModel.wotagei.onCountdownCancelled()
                 viewModel.cameraState.value = CameraState.IDLE
                 startShutterAnimation(ShutterAnimation.VideoEnd)
                 return@setOnClickListener
@@ -526,9 +525,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
     override fun onStop() {
         wotageiHud.onStop()
 
-        // Don't leave the backing track playing in background
         if (countDownView.cancelCountDown()) {
-            viewModel.wotagei.onCountdownCancelled()
             viewModel.cameraState.value = CameraState.IDLE
             startShutterAnimation(ShutterAnimation.VideoEnd)
         }

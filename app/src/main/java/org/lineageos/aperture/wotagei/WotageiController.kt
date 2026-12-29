@@ -156,6 +156,8 @@ class WotageiController(
     private var takeTrack: WotageiTrack? = null
     private var takeSync: WotageiTakeSync? = null
     private var stopRequestedAtMs: Long? = null
+    private var isMusicStarted = false
+    private var wasPaused = false
     private var pausedAtMs = 0L
     private var resumeJob: Job? = null
     private var phoneRecorder: WotageiPhoneSoundRecorder? = null
@@ -163,9 +165,9 @@ class WotageiController(
     private var pauseRequestedAtMs: Long? = null
 
     /**
-     * Messages to show when a video doesn't get the phone's sound.
+     * Messages to show when a video doesn't get its sound.
      */
-    val phoneSoundProblems = MutableSharedFlow<Int>()
+    val audioProblems = MutableSharedFlow<Int>()
 
     fun setExposure(exposure: WotageiExposure) {
         preferencesRepository.wotageiIso.value = exposure.iso
@@ -211,19 +213,16 @@ class WotageiController(
     }
 
     /**
-     * Let the user hear the music while the countdown runs.
+     * The song starts with the recording, so another app has to wait for the countdown too.
      */
     fun onCountdownStarted() {
-        if (audioMode.value == WotageiAudioMode.TRACK) {
-            track.value?.let(::startPlayer)
+        if (audioMode.value == WotageiAudioMode.PHONE) {
+            phoneSound.pauseOtherApp()
         }
     }
 
-    fun onCountdownCancelled() = player.stop()
-
     /**
-     * Get ready for a take. If a track is in use this returns once it's playing, so the video
-     * doesn't start in silence.
+     * Get ready for a take. If a track is in use this returns once it can start without delay.
      *
      * @return False if the track can't be played or the phone's sound can't be recorded
      */
@@ -240,12 +239,9 @@ class WotageiController(
 
         val track = takeTrack ?: return true
 
-        // Start over if the chosen part is shorter than the countdown
-        if (!player.isActive || player.hasEnded) {
-            startPlayer(track)
-        }
+        player.start(track, playWhenReady = false, ::onPlayerFinished)
 
-        return player.awaitStarted().also {
+        return player.awaitReady().also {
             if (!it) {
                 player.stop()
                 takeTrack = null
@@ -285,19 +281,36 @@ class WotageiController(
             when (event) {
                 is VideoRecordEvent.Start -> {
                     stopRequestedAtMs = null
-                    takeSync = WotageiTakeSync(
-                        elapsedRealtimeMs, player.positionAt(elapsedRealtimeMs)
-                    )
-
-                    // The music may be over before the camera gets going
-                    onPlayerFinished()
+                    takeSync = WotageiTakeSync()
+                    isMusicStarted = false
+                    wasPaused = false
                 }
 
                 is VideoRecordEvent.Status -> {
                     takeSync?.onVideoDuration(elapsedRealtimeMs, event.durationMs)
+
+                    // The camera needs a moment to get going, don't lose the start of the song
+                    if (!isMusicStarted && event.durationMs > 0) {
+                        isMusicStarted = true
+                        player.play()
+                    }
+
+                    if (player.isPlaying && !wasPaused
+                        && player.positionMs - track.offsetMs < SYNC_WINDOW_MS
+                    ) {
+                        takeSync?.onTrackPosition(
+                            SystemClock.elapsedRealtime(), player.positionMs
+                        )
+                    }
                 }
 
                 is VideoRecordEvent.Pause -> {
+                    wasPaused = true
+                    if (!isMusicStarted) {
+                        // Paused right away, the song starts when resuming
+                        isMusicStarted = true
+                        takeSync?.onTrackPosition(elapsedRealtimeMs, track.offsetMs)
+                    }
                     pausedAtMs = player.positionAt(elapsedRealtimeMs)
                     player.pause()
                 }
@@ -310,14 +323,19 @@ class WotageiController(
                     val takeSync = takeSync ?: return@launch
                     this@WotageiController.takeSync = null
                     stopRequestedAtMs?.let { takeSync.onVideoDuration(it, event.durationMs) }
-                    Log.d(LOG_TAG, "Video starts at ${takeSync.trackStartMs} ms in the track")
+                    val trackStartMs = takeSync.trackStartMs
+                    Log.d(LOG_TAG, "Video starts at $trackStartMs ms in the track")
 
                     val uri = event.outputResults.outputUri
-                    if (event.error != VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA
-                        && uri != Uri.EMPTY
-                        && takeSync.trackStartMs < track.endMs
+                    if (event.error == VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA
+                        || uri == Uri.EMPTY
                     ) {
-                        muxer.enqueue(WotageiAudioMuxer.Take(uri, track, takeSync.trackStartMs))
+                        return@launch
+                    }
+
+                    when (trackStartMs) {
+                        null -> audioProblems.emit(R.string.wotagei_mux_failed)
+                        else -> muxer.enqueue(WotageiAudioMuxer.Take(uri, track, trackStartMs))
                     }
                 }
             }
@@ -333,6 +351,7 @@ class WotageiController(
                 stopRequestedAtMs = null
                 pauseRequestedAtMs = null
                 takeParts = WotageiTakeParts(elapsedRealtimeMs)
+                isMusicStarted = false
             }
 
             // While paused, the last frames before the pause still trickle in
@@ -340,6 +359,11 @@ class WotageiController(
                 takeParts?.onVideoDuration(
                     pauseRequestedAtMs ?: elapsedRealtimeMs, event.durationMs
                 )
+
+                if (!isMusicStarted && event.durationMs > 0) {
+                    isMusicStarted = true
+                    phoneSound.playOtherApp()
+                }
             }
 
             is VideoRecordEvent.Resume -> {
@@ -385,7 +409,7 @@ class WotageiController(
             }
         } catch (e: IOException) {
             Log.e(LOG_TAG, "Can't save the phone's sound", e)
-            phoneSoundProblems.emit(R.string.wotagei_mux_failed)
+            audioProblems.emit(R.string.wotagei_mux_failed)
             return
         } finally {
             recorder.delete()
@@ -396,7 +420,7 @@ class WotageiController(
         }
 
         if (soundFile == null) {
-            phoneSoundProblems.emit(R.string.wotagei_phone_sound_silent)
+            audioProblems.emit(R.string.wotagei_phone_sound_silent)
             return
         }
 
@@ -466,8 +490,6 @@ class WotageiController(
         phoneSound.release()
     }
 
-    private fun startPlayer(track: WotageiTrack) = player.start(track, ::onPlayerFinished)
-
     private fun onPlayerFinished() {
         // Keep recording if playback failed, the music is still added to the video
         if (takeSync != null && player.hasEnded) {
@@ -505,6 +527,9 @@ class WotageiController(
 
     companion object {
         private val LOG_TAG = WotageiController::class.simpleName!!
+
+        // Long enough for the player to know its exact position
+        private const val SYNC_WINDOW_MS = 3000L
 
         private val VideoRecordEvent.durationMs
             get() = recordingStats.recordedDurationNanos / 1_000_000

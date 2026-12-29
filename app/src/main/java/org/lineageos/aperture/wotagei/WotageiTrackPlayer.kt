@@ -32,12 +32,12 @@ class WotageiTrackPlayer(private val context: Context) {
     private var player: ExoPlayer? = null
 
     /**
-     * Completed with whether playback started.
+     * Completed with whether the track can be played.
      */
-    private var started = CompletableDeferred(false)
+    private var ready = CompletableDeferred(false)
 
-    val isActive
-        get() = player != null
+    val isPlaying
+        get() = player?.isPlaying == true
 
     /**
      * Whether the music is over.
@@ -51,12 +51,17 @@ class WotageiTrackPlayer(private val context: Context) {
     /**
      * Start playing the chosen part of a track, replacing whatever is playing.
      *
+     * @param playWhenReady False to only get ready, until [play] is called
      * @param onFinished Called when the music is over or can't be played, but not on [stop]
      */
-    fun start(track: WotageiTrack, onFinished: () -> Unit = {}) {
+    fun start(
+        track: WotageiTrack,
+        playWhenReady: Boolean = true,
+        onFinished: () -> Unit = {},
+    ) {
         stop()
 
-        val started = CompletableDeferred<Boolean>().also { this.started = it }
+        val ready = CompletableDeferred<Boolean>().also { this.ready = it }
 
         player = ExoPlayer.Builder(context, DefaultMediaSourceFactory(context, extractors()))
             .setAudioAttributes(
@@ -69,21 +74,19 @@ class WotageiTrackPlayer(private val context: Context) {
             .build()
             .apply {
                 addListener(object : Player.Listener {
-                    override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        if (isPlaying) {
-                            started.complete(true)
-                        }
-                    }
-
                     override fun onPlaybackStateChanged(playbackState: Int) {
-                        if (playbackState == Player.STATE_ENDED) {
-                            onFinished()
+                        when (playbackState) {
+                            Player.STATE_READY -> ready.complete(true)
+                            Player.STATE_ENDED -> {
+                                ready.complete(true)
+                                onFinished()
+                            }
                         }
                     }
 
                     override fun onPlayerError(error: PlaybackException) {
                         Log.e(LOG_TAG, "Backing track playback failed", error)
-                        started.complete(false)
+                        ready.complete(false)
                         onFinished()
                     }
                 })
@@ -100,16 +103,20 @@ class WotageiTrackPlayer(private val context: Context) {
                     track.offsetMs,
                 )
                 prepare()
-                play()
+                this.playWhenReady = playWhenReady
             }
     }
 
     /**
-     * Wait for the track to be audible.
+     * Wait until the track can start without delay.
      *
-     * @return Whether it is, false if the track can't be played
+     * @return False if it can't be played
      */
-    suspend fun awaitStarted() = withTimeoutOrNull(START_TIMEOUT_MS) { started.await() } == true
+    suspend fun awaitReady() = withTimeoutOrNull(START_TIMEOUT_MS) { ready.await() } == true
+
+    fun play() {
+        player?.play()
+    }
 
     /**
      * Get the position that was playing at the given [SystemClock.elapsedRealtime].
@@ -146,7 +153,7 @@ class WotageiTrackPlayer(private val context: Context) {
     }
 
     fun stop() {
-        started.complete(false)
+        ready.complete(false)
         player?.release()
         player = null
     }
