@@ -158,6 +158,25 @@
 
         </FrameLayout>
 
+        <!-- Shown while the exposure is automatic -->
+        <FrameLayout
+            android:id="@+id/wotageiLockLayout"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <ImageButton
+                android:id="@+id/wotageiLockButton"
+                style="@style/Theme.Aperture.Camera.WotageiIconButton"
+                android:layout_gravity="center"
+                android:contentDescription="@string/wotagei_exposure_lock"
+                android:padding="11dp"
+                app:srcCompat="@drawable/ic_lock" />
+
+        </FrameLayout>
+
         <FrameLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"

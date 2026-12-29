@@ -175,6 +175,22 @@
                 android:drawableTop="@drawable/ic_wotagei_preset"
                 android:text="@string/wotagei_preset_night_short" />
 
+            <Button
+                android:id="@+id/wotageiGlowButton"
+                style="@style/Theme.Aperture.Camera.SecondaryTopBarButton"
+                android:drawableTop="@drawable/ic_wotagei_glow"
+                android:text="@string/wotagei_glow_off"
+                android:textColor="@color/wotagei_mode_button_content"
+                app:drawableTint="@color/wotagei_mode_button_content" />
+
+            <Button
+                android:id="@+id/wotageiStabilizationButton"
+                style="@style/Theme.Aperture.Camera.SecondaryTopBarButton"
+                android:drawableTop="@drawable/ic_wotagei_stabilization"
+                android:text="@string/wotagei_stabilization_on"
+                android:textColor="@color/wotagei_mode_button_content"
+                app:drawableTint="@color/wotagei_mode_button_content" />
+
             <!-- Video settings -->
             <Button
                 android:id="@+id/videoQualityButton"

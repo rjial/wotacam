@@ -9,6 +9,7 @@ import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.params.ColorSpaceTransform
 import android.hardware.camera2.params.RggbChannelVector
+import android.hardware.camera2.params.TonemapCurve
 import android.util.Rational
 import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
@@ -22,6 +23,8 @@ import kotlin.math.roundToInt
  */
 private const val FRAME_DURATION_NS = 1_000_000_000L / 24
 
+private const val CURVE_POINTS = 64
+
 /**
  * Lock the camera to the wotagei settings.
  *
@@ -31,12 +34,14 @@ private const val FRAME_DURATION_NS = 1_000_000_000L / 24
  *
  * @param exposure The exposure to apply, null to leave everything on auto
  * @param kelvin The color temperature to use instead of the fluorescent preset
+ * @param glow Whether to use [WotageiGlow]
  * @param capabilities What the camera supports, anything unsupported is left on auto
  */
 @androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
 fun CaptureRequestOptions.Builder.setWotageiExposure(
     exposure: WotageiExposure?,
     kelvin: Int?,
+    glow: Boolean,
     capabilities: WotageiCapabilities,
 ) = apply {
     if (exposure == null) {
@@ -64,10 +69,56 @@ fun CaptureRequestOptions.Builder.setWotageiExposure(
         exposure.shutterSpeed.exposureTimeNs.coerceIn(exposureTimeRange),
     )
     setCaptureRequestOption(CaptureRequest.SENSOR_FRAME_DURATION, FRAME_DURATION_NS)
-    setCaptureRequestOption(
-        CaptureRequest.SENSOR_SENSITIVITY,
-        exposure.iso.coerceIn(isoRange),
-    )
+
+    val iso = exposure.iso.coerceIn(isoRange)
+    val sensorIso = when (glow && capabilities.supportsGlow) {
+        true -> WotageiGlow.sensorIso(iso, capabilities.minimumSensorIso ?: iso)
+        false -> iso
+    }
+    setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, sensorIso)
+
+    if (glow && capabilities.supportsGlow) {
+        val curve = WotageiGlow.curve(iso.toFloat() / sensorIso, CURVE_POINTS)
+
+        setCaptureRequestOption(
+            CaptureRequest.TONEMAP_MODE,
+            CameraMetadata.TONEMAP_MODE_CONTRAST_CURVE,
+        )
+        setCaptureRequestOption(CaptureRequest.TONEMAP_CURVE, TonemapCurve(curve, curve, curve))
+    }
+}
+
+/**
+ * Keep the automatic exposure and white balance as they are now, or let them adapt again.
+ */
+@androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
+fun CaptureRequestOptions.Builder.setWotageiExposureLock(
+    isLocked: Boolean,
+    capabilities: WotageiCapabilities,
+) = apply {
+    if (isLocked && capabilities.supportsExposureLock) {
+        setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, true)
+        setCaptureRequestOption(CaptureRequest.CONTROL_AWB_LOCK, true)
+    }
+}
+
+/**
+ * Turn the optical stabilization on or off, for cameras that let us choose.
+ */
+@androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
+fun CaptureRequestOptions.Builder.setWotageiOpticalStabilization(
+    enabled: Boolean,
+    capabilities: WotageiCapabilities,
+) = apply {
+    if (capabilities.supportsOpticalStabilization) {
+        setCaptureRequestOption(
+            CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
+            when (enabled) {
+                true -> CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON
+                false -> CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF
+            },
+        )
+    }
 }
 
 /**

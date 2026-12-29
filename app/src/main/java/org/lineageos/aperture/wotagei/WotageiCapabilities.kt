@@ -22,6 +22,10 @@ import androidx.camera.camera2.interop.ExperimentalCamera2Interop
  * @param colorCalibration Needed to set an exact white balance, null if the camera can't do it
  * @param minimumFocusDistance The closest manual focus distance in diopters, null if the camera
  *   can't do manual focus
+ * @param minimumSensorIso The lowest ISO of the sensor, may be below [isoRange]
+ * @param supportsOpticalStabilization Whether optical stabilization can be turned on and off
+ * @param supportsExposureLock Whether the automatic exposure and white balance can be locked
+ * @param curvePoints How many points a brightness curve can have, 0 if the camera can't use one
  */
 data class WotageiCapabilities(
     val isoRange: IntRange?,
@@ -30,6 +34,10 @@ data class WotageiCapabilities(
     val whiteBalanceModes: Set<Int>,
     val colorCalibration: WotageiColorCalibration? = null,
     val minimumFocusDistance: Float? = null,
+    val minimumSensorIso: Int? = null,
+    val curvePoints: Int = 0,
+    val supportsOpticalStabilization: Boolean = false,
+    val supportsExposureLock: Boolean = false,
 ) {
     /**
      * Whether auto exposure can be replaced with a manual ISO and shutter speed. Always false on
@@ -37,6 +45,12 @@ data class WotageiCapabilities(
      */
     val supportsManualExposure = isoRange != null && exposureTimeRange != null &&
             WotageiShutterSpeed.DEFAULT.exposureTimeNs in exposureTimeRange
+
+    /**
+     * Whether [WotageiGlow] can be used.
+     */
+    val supportsGlow = supportsManualExposure && minimumSensorIso != null &&
+            curvePoints >= MINIMUM_CURVE_POINTS
 
     val supportsFluorescentWhiteBalance =
         CameraMetadata.CONTROL_AWB_MODE_FLUORESCENT in whiteBalanceModes
@@ -46,6 +60,11 @@ data class WotageiCapabilities(
     ) != null
 
     companion object {
+        /**
+         * What Android guarantees for cameras with custom curves.
+         */
+        private const val MINIMUM_CURVE_POINTS = 64
+
         fun create(
             aeModes: IntArray?,
             awbModes: IntArray?,
@@ -55,6 +74,9 @@ data class WotageiCapabilities(
             colorCalibration: WotageiColorCalibration? = null,
             afModes: IntArray? = null,
             minimumFocusDistance: Float? = null,
+            curvePoints: Int? = null,
+            opticalStabilizationModes: IntArray? = null,
+            supportsExposureLock: Boolean = false,
         ): WotageiCapabilities {
             val supportsAeOff = aeModes?.contains(CameraMetadata.CONTROL_AE_MODE_OFF) == true
 
@@ -72,6 +94,16 @@ data class WotageiCapabilities(
                 minimumFocusDistance = minimumFocusDistance?.takeIf {
                     it > 0f && afModes?.contains(CameraMetadata.CONTROL_AF_MODE_OFF) == true
                 },
+                minimumSensorIso = sensorIsoRange?.first,
+                curvePoints = curvePoints ?: 0,
+                supportsOpticalStabilization = opticalStabilizationModes?.toSet().orEmpty()
+                    .containsAll(
+                        listOf(
+                            CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF,
+                            CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON,
+                        )
+                    ),
+                supportsExposureLock = supportsExposureLock,
             )
         }
 
@@ -99,6 +131,21 @@ data class WotageiCapabilities(
             minimumFocusDistance = cameraInfo.getCameraCharacteristic(
                 CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE
             ),
+            curvePoints = cameraInfo.getCameraCharacteristic(
+                CameraCharacteristics.TONEMAP_MAX_CURVE_POINTS
+            )?.takeIf {
+                cameraInfo.getCameraCharacteristic(
+                    CameraCharacteristics.TONEMAP_AVAILABLE_TONE_MAP_MODES
+                )?.contains(CameraMetadata.TONEMAP_MODE_CONTRAST_CURVE) == true
+            },
+            opticalStabilizationModes = cameraInfo.getCameraCharacteristic(
+                CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION
+            ),
+            supportsExposureLock = cameraInfo.getCameraCharacteristic(
+                CameraCharacteristics.CONTROL_AE_LOCK_AVAILABLE
+            ) == true && cameraInfo.getCameraCharacteristic(
+                CameraCharacteristics.CONTROL_AWB_LOCK_AVAILABLE
+            ) == true,
         )
 
         @androidx.annotation.OptIn(ExperimentalCamera2Interop::class)

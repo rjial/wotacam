@@ -59,6 +59,17 @@
     <string name="wotagei_preset_dark">Very dark room (ISO %1$d)</string>
     <string name="wotagei_preset_studio">Dim studio or indoor light (ISO %1$d)</string>
 
+    <!-- Glowstick colors -->
+    <string name="wotagei_glow_on">GLOW ON</string>
+    <string name="wotagei_glow_off">GLOW OFF</string>
+
+    <!-- Optical stabilization -->
+    <string name="wotagei_stabilization_on">OIS ON</string>
+    <string name="wotagei_stabilization_off">OIS OFF</string>
+
+    <!-- Automatic exposure -->
+    <string name="wotagei_exposure_lock">Lock exposure and color</string>
+
     <!-- Audio -->
     <string name="wotagei_audio_mic">Audio: microphone</string>
     <string name="wotagei_audio_silent">Audio: silent</string>

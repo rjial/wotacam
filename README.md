@@ -22,6 +22,14 @@ A video camera for wotagei (glowstick dance), built for dark venues. It is a mod
   only, never recorded.
 - **Grid**: 4x4 with diagonals and a level line. The other grids are in the panel. Preview only.
 - **Presets**: Outdoor Night (ISO 800), Very Dark (ISO 1600), Dim Studio (ISO 320).
+- **Glow**: keeps the color of glowsticks, which otherwise burn out to white. The sensor records at up
+  to a quarter of the chosen ISO, and a brightness curve makes up for it in the dark parts. It's in
+  the panel, off by default, and only there on cameras with manual exposure and brightness curves.
+- **Optical stabilization**: can be turned off in the panel, for a tripod. Only there on lenses that
+  have it. Aperture's own video stabilization is a separate setting.
+- **Exposure lock**: while the exposure is automatic, the lock icon above the shutter keeps the
+  brightness and color as they are. Tapping the viewfinder unlocks it. Wotagei mode doesn't need it on
+  cameras with manual exposure, because nothing changes on its own there.
 - **Audio**: microphone, silent, the phone's sound, or a backing track. Tap the last icon above
   the shutter to choose between them, and to pick or trim the song.
 - **Backing track**: pick a file, then drag the handles on its waveform or type the
@@ -32,7 +40,8 @@ A video camera for wotagei (glowstick dance), built for dark venues. It is a mod
   recorded. The other app has to keep playing, for example in split screen. Pause the song where it
   should begin, it starts to play when the recording does.
 
-The first four icons above the shutter open one slider at a time, tapping the icon again closes it.
+The brightness, color, focus and player icons above the shutter open one slider at a time,
+tapping the icon again closes it.
 The other controls are in the panel behind the button in the top left corner, together with
 Aperture's own.
 

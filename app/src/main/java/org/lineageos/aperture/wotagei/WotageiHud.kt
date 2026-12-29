@@ -58,8 +58,12 @@ class WotageiHud(
 
     // Views
     private val audioButton by lazy { activity.findViewById<ImageButton>(R.id.micButton) }
+    private val glowButton by lazy { activity.findViewById<Button>(R.id.wotageiGlowButton) }
     private val gridButton by lazy { activity.findViewById<ImageButton>(R.id.wotageiGridButton) }
+    private val lockButton by lazy { activity.findViewById<ImageButton>(R.id.wotageiLockButton) }
+    private val lockLayout by lazy { activity.findViewById<View>(R.id.wotageiLockLayout) }
     private val modeButton by lazy { activity.findViewById<Button>(R.id.wotageiModeButton) }
+    private val stabilizationButton by lazy { activity.findViewById<Button>(R.id.wotageiStabilizationButton) }
     private val muxLayout by lazy { activity.findViewById<View>(R.id.wotageiMuxLayout) }
     private val muxProgressIndicator by lazy { activity.findViewById<LinearProgressIndicator>(R.id.wotageiMuxProgressIndicator) }
     private val presetButton by lazy { activity.findViewById<Button>(R.id.wotageiPresetButton) }
@@ -124,6 +128,11 @@ class WotageiHud(
     fun setup() {
         modeButton.setOnClickListener { wotagei.enabled.value = !wotagei.enabled.value }
         presetButton.setOnClickListener { showPresets() }
+        glowButton.setOnClickListener { wotagei.toggleGlow() }
+        stabilizationButton.setOnClickListener { wotagei.toggleOpticalStabilization() }
+        lockButton.setOnClickListener {
+            wotagei.isExposureLocked.value = !wotagei.isExposureLocked.value
+        }
         for ((tool, button) in toolButtons) {
             button.setOnClickListener { wotagei.toggleTool(tool) }
         }
@@ -233,6 +242,55 @@ class WotageiHud(
 
         launch {
             combine(
+                viewModel.camera,
+                wotagei.opticalStabilization,
+            ) { camera, enabled ->
+                stabilizationButton.isVisible =
+                    camera.wotageiCapabilities.supportsOpticalStabilization
+                stabilizationButton.isSelected = enabled
+                stabilizationButton.setText(
+                    when (enabled) {
+                        true -> R.string.wotagei_stabilization_on
+                        false -> R.string.wotagei_stabilization_off
+                    }
+                )
+            }.collect {}
+        }
+
+        launch {
+            combine(
+                viewModel.camera,
+                wotagei.exposure,
+                wotagei.isExposureLocked,
+            ) { camera, exposure, isLocked ->
+                val capabilities = camera.wotageiCapabilities
+
+                // A manual exposure doesn't change on its own
+                lockLayout.isVisible = capabilities.supportsExposureLock &&
+                        (exposure == null || !capabilities.supportsManualExposure)
+                lockButton.isSelected = isLocked
+            }.collect {}
+        }
+
+        launch {
+            combine(
+                viewModel.camera,
+                wotagei.exposure,
+                wotagei.glow,
+            ) { camera, exposure, glow ->
+                glowButton.isVisible = exposure != null && camera.wotageiCapabilities.supportsGlow
+                glowButton.isSelected = glow
+                glowButton.setText(
+                    when (glow) {
+                        true -> R.string.wotagei_glow_on
+                        false -> R.string.wotagei_glow_off
+                    }
+                )
+            }.collect {}
+        }
+
+        launch {
+            combine(
                 wotagei.audioMode,
                 viewModel.videoMicMode,
                 viewModel.inSingleCaptureMode,
@@ -260,7 +318,7 @@ class WotageiHud(
 
         launch {
             viewModel.cameraState.collect { cameraState ->
-                for (button in listOf(modeButton, presetButton)) {
+                for (button in listOf(modeButton, presetButton, glowButton, stabilizationButton)) {
                     button.isEnabled = cameraState == CameraState.IDLE
                 }
             }
@@ -293,6 +351,7 @@ class WotageiHud(
         for (view in toolButtons.values + listOf(
             audioButton,
             gridButton,
+            lockButton,
             playersDecreaseButton,
             playersIncreaseButton,
             toolEndImageView,
@@ -314,6 +373,8 @@ class WotageiHud(
      * Stop the preview playback when the activity isn't visible anymore.
      */
     fun onStop() {
+        // The camera starts over when coming back
+        wotagei.isExposureLocked.value = false
         trackDialog?.stopPreview()
     }
 

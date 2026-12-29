@@ -123,7 +123,9 @@ import org.lineageos.aperture.utils.TimeUtils
 import org.lineageos.aperture.viewmodels.CameraViewModel
 import org.lineageos.aperture.wotagei.WotageiHud
 import org.lineageos.aperture.wotagei.setWotageiExposure
+import org.lineageos.aperture.wotagei.setWotageiExposureLock
 import org.lineageos.aperture.wotagei.setWotageiFocus
+import org.lineageos.aperture.wotagei.setWotageiOpticalStabilization
 import java.io.FileNotFoundException
 import kotlin.reflect.safeCast
 import androidx.camera.core.CameraState as CameraXCameraState
@@ -378,6 +380,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
             // Tapping to focus needs autofocus
             viewModel.wotagei.focusDistance.value = null
 
+            // Measure the light again
+            viewModel.wotagei.isExposureLocked.value = false
+
             // Reset exposure level to 0 EV
             viewModel.setExposureCompensationLevel(0.5f)
 
@@ -596,10 +601,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
         launch {
             // The current value gets applied when the camera is bound
             combine(
-                viewModel.wotagei.exposure,
-                viewModel.wotagei.whiteBalance,
-                viewModel.wotagei.focusDistance,
-            ) { _, _, _ -> }.drop(1).collect {
+                listOf(
+                    viewModel.wotagei.exposure,
+                    viewModel.wotagei.whiteBalance,
+                    viewModel.wotagei.focusDistance,
+                    viewModel.wotagei.glow,
+                    viewModel.wotagei.opticalStabilization,
+                    viewModel.wotagei.isExposureLocked,
+                )
+            ) { }.drop(1).collect {
                 updateCaptureRequestOptions(viewModel.cameraConfiguration.first())
             }
         }
@@ -1236,6 +1246,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
             "Trying to rebind camera while camera is not in IDLE state"
         }
 
+        // The new camera would lock before it has adapted
+        viewModel.wotagei.isExposureLocked.value = false
+
         // Show blurred preview
         previewBlurView.freeze()
         previewBlurView.isVisible = true
@@ -1339,6 +1352,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
             .setWotageiExposure(
                 viewModel.wotagei.exposure.value,
                 viewModel.wotagei.whiteBalance.value,
+                viewModel.wotagei.glow.value,
+                cameraConfiguration.camera.wotageiCapabilities,
+            )
+            .setWotageiExposureLock(
+                viewModel.wotagei.isExposureLocked.value && !isWotageiExposureActive(),
+                cameraConfiguration.camera.wotageiCapabilities,
+            )
+            .setWotageiOpticalStabilization(
+                viewModel.wotagei.opticalStabilization.value,
                 cameraConfiguration.camera.wotageiCapabilities,
             )
             .setWotageiFocus(

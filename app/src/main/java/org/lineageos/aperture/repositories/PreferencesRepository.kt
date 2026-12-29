@@ -373,6 +373,22 @@ class PreferencesRepository(
     ).asPreferenceHolder()
 
     /**
+     * Whether glowsticks keep their color instead of burning out.
+     */
+    val wotageiGlow = primitivePreference(
+        key = "wotagei_glow",
+        defaultValue = false,
+    ).asPreferenceHolder()
+
+    /**
+     * Whether to use optical stabilization on cameras that have it.
+     */
+    val wotageiOpticalStabilization = primitivePreference(
+        key = "wotagei_optical_stabilization",
+        defaultValue = true,
+    ).asPreferenceHolder()
+
+    /**
      * The [WotageiTool] with its slider on the viewfinder, null if none.
      */
     val wotageiTool = enumPreference(

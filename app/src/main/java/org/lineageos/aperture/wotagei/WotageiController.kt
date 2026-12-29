@@ -78,6 +78,29 @@ class WotageiController(
     )
 
     /**
+     * Whether to keep the color of glowsticks, see [WotageiGlow].
+     */
+    val glow = preferencesRepository.wotageiGlow.stateIn(
+        viewModelScope, SharingStarted.Eagerly, preferencesRepository.wotageiGlow.value
+    )
+
+    /**
+     * Whether to use optical stabilization. Helps in the hand, a tripod doesn't need it.
+     */
+    val opticalStabilization = preferencesRepository.wotageiOpticalStabilization.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        preferencesRepository.wotageiOpticalStabilization.value,
+    )
+
+    /**
+     * Whether the automatic exposure and white balance are locked. Only of use without the manual
+     * [exposure], which never changes on its own. Deliberately not persisted, a camera that just
+     * started has nothing worth locking yet.
+     */
+    val isExposureLocked = MutableStateFlow(false)
+
+    /**
      * The manual focus distance in diopters, null for autofocus. Deliberately not persisted, the
      * next place is at a different distance.
      */
@@ -176,6 +199,14 @@ class WotageiController(
 
     fun setWhiteBalance(kelvin: Int?) {
         preferencesRepository.wotageiWhiteBalance.value = kelvin
+    }
+
+    fun toggleOpticalStabilization() {
+        preferencesRepository.wotageiOpticalStabilization.value = !opticalStabilization.value
+    }
+
+    fun toggleGlow() {
+        preferencesRepository.wotageiGlow.value = !glow.value
     }
 
     /**
